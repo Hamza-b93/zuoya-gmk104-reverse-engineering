@@ -89,11 +89,10 @@ Related:
       Phase 4 stream the active kanata layer to the screen via its TCP port.
 
 ## Quality & infra
-- [ ] **Aggregate `npm test` + CI test workflow** — there's only `release.yml`; run the
-      unit suite (screen/image/layout/game/widgets/lighting/profiles) on push/PR.
-      Needs the handshake probe kept out of the glob (it exits non-zero with no board).
-- [ ] **ESLint + Prettier** — no lint/format config today; the editor flags constant
-      style drift. Pin a config so contributions stay consistent.
+- [x] **Aggregate `npm test` + CI test workflow** — `npm test` runs the unit suite;
+      `test.yml` runs lint, format check and tests on push/PR.
+- [x] **ESLint + Prettier** — config in `gui/eslint.config.js` and `gui/.prettierrc.json`;
+      `npm run lint` / `npm run format:check`.
 - [ ] **Permissions doctor / udev installer** — the shipped `uaccess` rule didn't apply
       on the test machine (chgrp-wheel workaround). A guided fix + a clear "hidraw
       permission denied" error path. Known issue in [gui/README.md](gui/README.md).
