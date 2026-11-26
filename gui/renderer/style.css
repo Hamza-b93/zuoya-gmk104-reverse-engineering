@@ -656,9 +656,27 @@ button.ghost:hover {
   font-family: ui-monospace, monospace;
   color: var(--text);
 }
+.picker-search {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 10px;
+  margin-bottom: 12px;
+}
+.picker-search:focus {
+  outline: none;
+  border-color: var(--accent);
+}
 .picker {
   display: grid;
   gap: 12px;
+}
+.picker-empty {
+  color: var(--muted);
+  font-size: 12px;
 }
 .picker-group-name {
   font-size: 11px;

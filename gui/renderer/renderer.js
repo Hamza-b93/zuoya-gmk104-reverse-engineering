@@ -240,16 +240,33 @@ function selectKey(row, col, el) {
   $("picker-card").classList.remove("hidden");
 }
 
+let pickerQuery = "";
+
+// Match a palette key by label (case-insensitive) or by hex code. A query
+// like "0x29" or "29" matches the hex digits; "ctrl" matches "LCtrl".
+function pickerMatches(item, query) {
+  if (!query) return true;
+  const q = query.toLowerCase();
+  if (item.label.toLowerCase().includes(q)) return true;
+  const hex = item.code.toString(16).padStart(4, "0");
+  const digits = q.startsWith("0x") ? q.slice(2) : q;
+  return digits.length > 0 && /^[0-9a-f]+$/.test(digits) && hex.includes(digits);
+}
+
 function renderPicker() {
   const host = $("picker");
   host.innerHTML = "";
+  let shown = 0;
   for (const group of state.layout.palette) {
+    const items = group.items.filter((item) => pickerMatches(item, pickerQuery));
+    if (!items.length) continue;
+    shown += items.length;
     const wrap = document.createElement("div");
     wrap.className = "picker-group";
     wrap.innerHTML = `<div class="picker-group-name">${group.group}</div>`;
     const row = document.createElement("div");
     row.className = "picker-keys";
-    for (const { code, label } of group.items) {
+    for (const { code, label } of items) {
       const b = document.createElement("button");
       b.className = "picker-key";
       b.textContent = label;
@@ -260,7 +277,18 @@ function renderPicker() {
     wrap.appendChild(row);
     host.appendChild(wrap);
   }
+  if (!shown) {
+    const empty = document.createElement("div");
+    empty.className = "picker-empty";
+    empty.textContent = `No keys match “${pickerQuery}”. Use the raw keycode field above.`;
+    host.appendChild(empty);
+  }
 }
+
+$("picker-search").addEventListener("input", (e) => {
+  pickerQuery = e.target.value.trim();
+  renderPicker();
+});
 
 async function assign(code) {
   if (!state.selected) return;
