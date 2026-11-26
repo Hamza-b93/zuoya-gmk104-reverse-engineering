@@ -30,15 +30,23 @@
     "test:kanata": "node --test test-kanata.js",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --linux AppImage",
-    "dist:all": "electron-builder --linux AppImage snap flatpak"
+    "dist:all": "electron-builder --linux AppImage snap flatpak",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "node-hid": "^3.1.2",
     "sharp": "^0.35.5"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "electron": "^45.5.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1"
   },
   "build": {
     "appId": "io.github.Hamza-b93.keeb_control",

@@ -4,9 +4,13 @@
 // The capture/apply logic lives here (pure, device-facing); file I/O and the
 // profiles directory live in the main process. A profile is portable JSON.
 import {
-  getLayerCount, readKeymapBuffer, writeKeymapBuffer, decodeKeycodes, encodeKeycodes,
-} from './via.js';
-import { getLighting, setLighting, saveLighting } from './lighting.js';
+  getLayerCount,
+  readKeymapBuffer,
+  writeKeymapBuffer,
+  decodeKeycodes,
+  encodeKeycodes,
+} from "./via.js";
+import { getLighting, setLighting, saveLighting } from "./lighting.js";
 
 export const PROFILE_VERSION = 1;
 
@@ -17,7 +21,7 @@ export function captureProfile(dev, { rows, cols }, meta = {}) {
   const buf = readKeymapBuffer(dev, layerCount * rows * cols * 2);
   const keymap = decodeKeycodes(buf);
 
-  let lighting = null;
+  let lighting;
   try {
     lighting = getLighting(dev);
   } catch {
@@ -25,9 +29,9 @@ export function captureProfile(dev, { rows, cols }, meta = {}) {
   }
 
   return {
-    schema: 'keeb-control/profile',
+    schema: "keeb-control/profile",
     version: PROFILE_VERSION,
-    name: meta.name ?? 'profile',
+    name: meta.name ?? "profile",
     created: new Date().toISOString(),
     device: { rows, cols, layerCount },
     keymap,
@@ -38,11 +42,13 @@ export function captureProfile(dev, { rows, cols }, meta = {}) {
 // Validate a parsed profile against the connected board's geometry. Throws a
 // clear error on any mismatch, so a profile from another board can't be written.
 export function validateProfile(profile, { rows, cols }) {
-  if (!profile || profile.schema !== 'keeb-control/profile') {
-    throw new Error('Not a Keeb Control profile file.');
+  if (!profile || profile.schema !== "keeb-control/profile") {
+    throw new Error("Not a Keeb Control profile file.");
   }
   if (profile.version !== PROFILE_VERSION) {
-    throw new Error(`Unsupported profile version ${profile.version} (expected ${PROFILE_VERSION}).`);
+    throw new Error(
+      `Unsupported profile version ${profile.version} (expected ${PROFILE_VERSION}).`
+    );
   }
   const d = profile.device ?? {};
   if (d.rows !== rows || d.cols !== cols) {
@@ -50,7 +56,9 @@ export function validateProfile(profile, { rows, cols }) {
   }
   const expected = d.layerCount * rows * cols;
   if (!Array.isArray(profile.keymap) || profile.keymap.length !== expected) {
-    throw new Error(`Profile keymap has ${profile.keymap?.length ?? 0} codes; expected ${expected}.`);
+    throw new Error(
+      `Profile keymap has ${profile.keymap?.length ?? 0} codes; expected ${expected}.`
+    );
   }
   return true;
 }
@@ -76,11 +84,11 @@ export function applyProfile(dev, profile, { rows, cols }) {
 
 // A filesystem-safe base name derived from a user-supplied profile name.
 export function slugify(name) {
-  const slug = String(name ?? '')
+  const slug = String(name ?? "")
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
     .slice(0, 48);
-  return slug || 'profile';
+  return slug || "profile";
 }
