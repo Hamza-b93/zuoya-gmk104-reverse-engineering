@@ -42,6 +42,19 @@ header .sub {
   margin: 4px 0 0;
   color: var(--muted);
 }
+.conn-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.conn-badge.ok {
+  color: var(--ok);
+  border-color: var(--ok);
+}
 
 main {
   display: grid;

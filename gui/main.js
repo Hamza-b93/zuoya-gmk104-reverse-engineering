@@ -9,7 +9,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 const execFileP = promisify(execFile);
 
-import { describe } from "./src/device.js";
+import { describe, summarizeConnection } from "./src/device.js";
 import {
   withVia,
   getProtocolVersion,
@@ -95,6 +95,7 @@ function handle(channel, fn) {
 
 // --- Device discovery ---
 handle("device:list", () => describe());
+handle("device:status", () => summarizeConnection(describe()));
 
 // --- VIA handshake + top-row keymap read ---
 handle("via:handshake", () =>

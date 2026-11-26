@@ -38,29 +38,57 @@ document.querySelectorAll(".tab").forEach((tab) =>
 // ---------- Device detect ----------
 const USAGE_TAG = { "0xff60": "VIA", "0xff1c": "SCREEN", "0xffef": "OTA" };
 
-$("btn-detect").addEventListener("click", () =>
-  withBusy($("btn-detect"), async () => {
-    const list = $("device-list");
-    list.innerHTML = "";
-    const res = await window.zuoya.listDevices();
-    if (!res.ok) return setStatus($("device-status"), res.error, "err");
-    const ifaces = res.data;
-    if (ifaces.length === 0) {
-      return setStatus(
-        $("device-status"),
-        "No GMK104 found — plug in (wired) and check /dev/hidraw* permissions.",
-        "err"
-      );
-    }
-    setStatus($("device-status"), `Found ${ifaces.length} interface(s).`, "ok");
-    for (const d of ifaces) {
-      const tag = USAGE_TAG[d.usagePage] ?? "";
-      const li = document.createElement("li");
-      li.innerHTML = `<span class="tag">${tag || "·"}</span> ${d.usagePage ?? "?"} <span class="muted">${d.product ?? ""} (${d.productId})</span>`;
-      list.appendChild(li);
-    }
-  })
-);
+// `quiet` skips the "not found" error, used by auto-detect at startup and hotplug.
+async function detectDevices({ quiet = false } = {}) {
+  const list = $("device-list");
+  list.innerHTML = "";
+  const res = await window.zuoya.listDevices();
+  if (!res.ok) return setStatus($("device-status"), res.error, "err");
+  const ifaces = res.data;
+  if (ifaces.length === 0) {
+    if (quiet) return;
+    return setStatus(
+      $("device-status"),
+      "No GMK104 found — plug in (wired) and check /dev/hidraw* permissions.",
+      "err"
+    );
+  }
+  setStatus($("device-status"), `Found ${ifaces.length} interface(s).`, "ok");
+  for (const d of ifaces) {
+    const tag = USAGE_TAG[d.usagePage] ?? "";
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="tag">${tag || "·"}</span> ${d.usagePage ?? "?"} <span class="muted">${d.product ?? ""} (${d.productId})</span>`;
+    list.appendChild(li);
+  }
+}
+
+$("btn-detect").addEventListener("click", () => withBusy($("btn-detect"), detectDevices));
+
+// Poll the connection so plugging/unplugging updates the header badge and the
+// device list without clicking Detect. Polls are cheap (HID enumeration only).
+const connection = { key: null };
+
+function renderConnection(st) {
+  const badge = $("conn-badge");
+  badge.textContent = st.connected ? `● ${st.mode ?? "connected"}` : "○ not connected";
+  badge.className = "conn-badge" + (st.connected ? " ok" : "");
+  badge.title = st.connected
+    ? `VIA ${st.via ? "✓" : "✗"} · screen ${st.screen ? "✓" : "✗"} · OTA ${st.ota ? "✓" : "✗"}`
+    : "Plug in the keyboard (wired or 2.4G dongle)";
+}
+
+async function pollConnection() {
+  const res = await window.zuoya.deviceStatus();
+  if (!res.ok) return;
+  renderConnection(res.data);
+  if (res.data.key !== connection.key) {
+    connection.key = res.data.key;
+    detectDevices({ quiet: true });
+  }
+}
+
+pollConnection();
+setInterval(pollConnection, 2000);
 
 // ---------- Screen upload (pick/drop → preview → push) ----------
 const screen = { path: null, name: "" };

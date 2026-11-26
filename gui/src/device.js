@@ -54,3 +54,25 @@ export function describe() {
     productId: `0x${d.productId.toString(16)}`,
   }));
 }
+
+const MODE_BY_PRODUCT_ID = { "0x5055": "wired", "0x5088": "2.4G" };
+
+// Summarize `describe()` output for the UI: connection mode (wired / 2.4G, from
+// the product ID), which vendor interfaces are present, and a `key` that changes
+// whenever the set of interfaces does (used to detect hotplug).
+export function summarizeConnection(ifaces) {
+  const modes = [...new Set(ifaces.map((d) => MODE_BY_PRODUCT_ID[d.productId]).filter(Boolean))];
+  const usages = new Set(ifaces.map((d) => d.usagePage));
+  const hasUsage = (usage) => usages.has(`0x${usage.toString(16)}`);
+  return {
+    connected: ifaces.length > 0,
+    mode: modes.length ? modes.join(" + ") : null,
+    via: hasUsage(USAGE.VIA),
+    screen: hasUsage(USAGE.SCREEN),
+    ota: hasUsage(USAGE.OTA),
+    key: ifaces
+      .map((d) => d.path)
+      .sort()
+      .join("|"),
+  };
+}
