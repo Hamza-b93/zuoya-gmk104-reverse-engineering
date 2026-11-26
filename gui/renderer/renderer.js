@@ -422,6 +422,49 @@ $("raw-hex").addEventListener("keydown", (e) => {
 
 $("picker-close").addEventListener("click", clearSelection);
 
+$("btn-keymap-baseline").addEventListener("click", () =>
+  withBusy($("btn-keymap-baseline"), async () => {
+    setStatus($("keymap-status"), "Reading the keymap to save as baseline…");
+    const res = await window.zuoya.keymapSaveBaseline();
+    if (!res.ok) return setStatus($("keymap-status"), res.error, "err");
+    setStatus(
+      $("keymap-status"),
+      `Saved baseline: ${res.data.keys} keys across all layers. Reset will restore this.`,
+      "ok"
+    );
+  })
+);
+
+$("btn-keymap-reset").addEventListener("click", () =>
+  withBusy($("btn-keymap-reset"), async () => {
+    const info = await window.zuoya.keymapBaselineInfo();
+    if (!info.ok) return setStatus($("keymap-status"), info.error, "err");
+    if (!info.data.saved) {
+      return setStatus(
+        $("keymap-status"),
+        "No baseline saved yet. Use “Save as baseline” on a known-good keymap first.",
+        "err"
+      );
+    }
+    const ok = window.confirm(
+      `Overwrite the keymap on the keyboard with the baseline saved ${fmtDate(info.data.created)}? This replaces every layer.`
+    );
+    if (!ok) return setStatus($("keymap-status"), "Reset cancelled.");
+    setStatus($("keymap-status"), "Writing the baseline to the keyboard…");
+    const res = await window.zuoya.keymapResetToBaseline();
+    if (!res.ok) return setStatus($("keymap-status"), res.error, "err");
+    if (!res.data.verified) {
+      return setStatus(
+        $("keymap-status"),
+        "Wrote the baseline but the read-back did not match. Read the keymap to check it.",
+        "err"
+      );
+    }
+    setStatus($("keymap-status"), "Keymap reset to baseline and confirmed on the keyboard.", "ok");
+    $("btn-keymap-read").click();
+  })
+);
+
 $("btn-keymap-read").addEventListener("click", () =>
   withBusy($("btn-keymap-read"), async () => {
     if (!(await ensureLayout())) return;

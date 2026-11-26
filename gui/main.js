@@ -17,6 +17,8 @@ import {
   getBuffer,
   decodeKeycodes,
   readKeymapBuffer,
+  writeKeymapBuffer,
+  encodeKeycodes,
   setBuffer,
   getMacroCount,
   getMacroBufferSize,
@@ -30,6 +32,7 @@ import { generateKanataConfig } from "./src/kanata.js";
 import { KanataRunner } from "./src/kanata-runner.js";
 import { captureProfile, applyProfile, slugify } from "./src/profiles.js";
 import { buildBackup, parseBackup } from "./src/backup.js";
+import { buildBaseline, checkBaseline } from "./src/keymap-baseline.js";
 import { keycodeName, KEYCODE_GROUPS } from "./src/keycodes.js";
 import { buildLayout, keyOffset } from "./src/layout.js";
 import { loadImage, previewDataUrl } from "./src/image.js";
@@ -157,6 +160,48 @@ handle("keymap:writeKey", ({ layer, row, col, code }) => {
     const back = getBuffer(dev, offset, 2);
     const confirmed = (back[0] << 8) | back[1];
     return { code: confirmed, label: keycodeName(confirmed), ok: confirmed === code };
+  });
+});
+
+// --- Keymap baseline + reset ---
+const baselinePath = () => join(app.getPath("userData"), "keymap-baseline.json");
+
+async function readBaseline() {
+  try {
+    return JSON.parse(await readFile(baselinePath(), "utf8"));
+  } catch (err) {
+    if (err.code === "ENOENT") return null;
+    throw err;
+  }
+}
+
+handle("keymap:baselineInfo", async () => {
+  const b = await readBaseline();
+  return b ? { saved: true, created: b.created } : { saved: false };
+});
+
+// Snapshot the current keymap (all layers, no lighting) as the reset target.
+handle("keymap:saveBaseline", async () => {
+  const { rows, cols } = getLayout();
+  const baseline = withVia((dev) => {
+    const layerCount = getLayerCount(dev);
+    const keymap = decodeKeycodes(readKeymapBuffer(dev, layerCount * rows * cols * 2));
+    return buildBaseline(keymap, { rows, cols, layerCount });
+  });
+  await writeFile(baselinePath(), JSON.stringify(baseline, null, 2));
+  return { created: baseline.created, keys: baseline.keymap.length };
+});
+
+// Write the saved baseline back to the keyboard and read it again to confirm.
+handle("keymap:resetToBaseline", async () => {
+  const baseline = await readBaseline();
+  if (!baseline) throw new Error("No baseline saved yet. Save one first.");
+  const { rows, cols } = getLayout();
+  const keymap = checkBaseline(baseline, { rows, cols });
+  return withVia((dev) => {
+    writeKeymapBuffer(dev, encodeKeycodes(keymap));
+    const back = decodeKeycodes(readKeymapBuffer(dev, keymap.length * 2));
+    return { keys: keymap.length, verified: back.every((c, i) => c === keymap[i]) };
   });
 });
 

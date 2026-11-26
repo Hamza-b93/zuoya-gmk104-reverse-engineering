@@ -15,6 +15,9 @@ contextBridge.exposeInMainWorld("zuoya", {
   keymapLayout: () => ipcRenderer.invoke("keymap:layout"),
   keymapRead: () => ipcRenderer.invoke("keymap:read"),
   keymapWriteKey: (edit) => ipcRenderer.invoke("keymap:writeKey", edit),
+  keymapBaselineInfo: () => ipcRenderer.invoke("keymap:baselineInfo"),
+  keymapSaveBaseline: () => ipcRenderer.invoke("keymap:saveBaseline"),
+  keymapResetToBaseline: () => ipcRenderer.invoke("keymap:resetToBaseline"),
   // Dynamic macros
   macrosRead: () => ipcRenderer.invoke("macros:read"),
   macrosWrite: (macros) => ipcRenderer.invoke("macros:write", { macros }),
