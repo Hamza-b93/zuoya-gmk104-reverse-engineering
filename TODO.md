@@ -78,8 +78,9 @@ Related:
       Full payoff needs on-device refresh-rate measurement.
 
 ## App features (GUI)
-- [ ] **Encoder / knob mapping** — the GMK104 has an encoder (`RC(5,4/6/7)`); expose
-      CW/CCW/press binding instead of raw-code guessing.
+- [x] **Encoder / knob mapping** — the GMK104 has an encoder (`RC(5,4/6/7)`); expose
+      CW/CCW/press binding instead of raw-code guessing. (CW/CCW assignment of 5,4 vs 5,6 is
+      provisional until checked on hardware.)
 - [ ] **Auto-detect on launch + hotplug** — poll or `usb-detection` so the device
       appears without clicking **Detect**, with a live wired/2.4G mode indicator.
 - [ ] **Keycode picker search** — filter the palette; the full VIA code space is big.

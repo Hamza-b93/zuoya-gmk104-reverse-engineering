@@ -42,6 +42,26 @@ header .sub {
   margin: 4px 0 0;
   color: var(--muted);
 }
+.encoder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.encoder-title {
+  font-weight: 600;
+}
+.encoder label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.encoder-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+}
 .conn-badge {
   display: inline-block;
   margin-top: 8px;

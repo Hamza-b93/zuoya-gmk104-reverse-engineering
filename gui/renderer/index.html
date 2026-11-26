@@ -84,6 +84,25 @@
             keyboard.
           </div>
           <div id="keyboard" class="keyboard"></div>
+          <div class="encoder">
+            <span class="encoder-title">Encoder</span>
+            <label
+              >Clockwise
+              <select id="enc-cw"></select
+            ></label>
+            <label
+              >Counter-clockwise
+              <select id="enc-ccw"></select
+            ></label>
+            <label
+              >Press
+              <select id="enc-press"></select
+            ></label>
+            <p class="muted encoder-note">
+              Writes to matrix keys 5,4 / 5,6 / 5,7 on the current layer. Which of 5,4 and 5,6 is
+              clockwise is a guess until checked on hardware.
+            </p>
+          </div>
         </section>
 
         <section id="picker-card" class="card hidden">

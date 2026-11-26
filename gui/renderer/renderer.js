@@ -233,7 +233,55 @@ function renderKeyboard() {
     el.addEventListener("click", () => selectKey(k.row, k.col, el));
     board.appendChild(el);
   }
+  populateEncoder();
   paintKeycaps();
+}
+
+// Encoder bindings live on fixed matrix keys. Clockwise vs counter-clockwise is
+// provisional (see the note in index.html).
+const ENCODER_KEYS = [
+  { id: "enc-cw", row: 5, col: 4 },
+  { id: "enc-ccw", row: 5, col: 6 },
+  { id: "enc-press", row: 5, col: 7 },
+];
+
+function populateEncoder() {
+  for (const { id } of ENCODER_KEYS) {
+    const sel = $(id);
+    if (sel.options.length) continue;
+    let html = '<option value="">—</option>';
+    for (const group of state.layout.palette) {
+      html += `<optgroup label="${group.group}">`;
+      for (const it of group.items) html += `<option value="${it.code}">${it.label}</option>`;
+      html += "</optgroup>";
+    }
+    sel.innerHTML = html;
+  }
+}
+
+function paintEncoder() {
+  for (const { id, row, col } of ENCODER_KEYS) {
+    const sel = $(id);
+    const code = codeAt(row, col);
+    if (code == null) {
+      sel.value = "";
+      continue;
+    }
+    // Show a binding that isn't in the palette as its own option.
+    if (![...sel.options].some((o) => o.value === String(code))) {
+      const opt = document.createElement("option");
+      opt.value = String(code);
+      opt.textContent = state.labelFor(code);
+      sel.appendChild(opt);
+    }
+    sel.value = String(code);
+  }
+}
+
+for (const { id, row, col } of ENCODER_KEYS) {
+  $(id).addEventListener("change", (e) => {
+    if (e.target.value !== "") writeKey(row, col, Number(e.target.value));
+  });
 }
 
 // Flat index into the keycodes array for the current layer.
@@ -252,6 +300,7 @@ function paintKeycaps() {
       el.querySelector(".cap-label").textContent = code == null ? "·" : state.labelFor(code);
       el.classList.toggle("unread", code == null);
     });
+  paintEncoder();
 }
 
 function clearSelection() {
@@ -320,10 +369,13 @@ $("picker-search").addEventListener("input", (e) => {
 
 async function assign(code) {
   if (!state.selected) return;
+  return writeKey(state.selected.row, state.selected.col, code);
+}
+
+async function writeKey(row, col, code) {
   if (!state.keycodes) {
     return setStatus($("keymap-status"), "Read the keymap from the keyboard first.", "err");
   }
-  const { row, col } = state.selected;
   setStatus($("keymap-status"), `Writing ${state.labelFor(code)} to ${row},${col}…`);
   const res = await window.zuoya.keymapWriteKey({ layer: state.layer, row, col, code });
   if (!res.ok) return setStatus($("keymap-status"), res.error, "err");
