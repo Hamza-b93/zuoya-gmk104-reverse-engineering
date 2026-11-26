@@ -14,19 +14,19 @@ export function parseKle(keymap) {
   for (const row of keymap) {
     let x = 0;
     for (const item of row) {
-      if (typeof item === 'string') {
-        const label = item.split('\n')[0].trim(); // "row,col"
-        const [r, c] = label.split(',').map((n) => Number.parseInt(n, 10));
+      if (typeof item === "string") {
+        const label = item.split("\n")[0].trim(); // "row,col"
+        const [r, c] = label.split(",").map((n) => Number.parseInt(n, 10));
         keys.push({ x, y, w: cur.w, h: cur.h, row: r, col: c });
         x += cur.w;
         maxX = Math.max(maxX, x);
         maxY = Math.max(maxY, y + cur.h);
         cur = { w: 1, h: 1 }; // size applies to one key only
-      } else if (item && typeof item === 'object') {
-        if (typeof item.x === 'number') x += item.x;
-        if (typeof item.y === 'number') y += item.y;
-        if (typeof item.w === 'number') cur.w = item.w;
-        if (typeof item.h === 'number') cur.h = item.h;
+      } else if (item && typeof item === "object") {
+        if (typeof item.x === "number") x += item.x;
+        if (typeof item.y === "number") y += item.y;
+        if (typeof item.w === "number") cur.w = item.w;
+        if (typeof item.h === "number") cur.h = item.h;
       }
     }
     y += 1;
@@ -42,7 +42,7 @@ export function buildLayout(def) {
   const cols = matrix.cols;
   const keymap = def.layouts?.keymap;
   if (!Number.isInteger(rows) || !Number.isInteger(cols) || !Array.isArray(keymap)) {
-    throw new Error('VIA definition missing matrix.rows/cols or layouts.keymap');
+    throw new Error("VIA definition missing matrix.rows/cols or layouts.keymap");
   }
   const { width, height, keys } = parseKle(keymap);
   // Guard: every key must land inside the matrix.

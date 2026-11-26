@@ -28,7 +28,7 @@ function encodeDelay(ms) {
 }
 
 function decodeDelay(lo, hi) {
-  return (lo - 1) + (hi - 1) * 255;
+  return lo - 1 + (hi - 1) * 255;
 }
 
 // A printable byte may appear literally in a macro's text run. Exclude the two
@@ -41,19 +41,34 @@ export function isTextByte(b) {
 // characters are coalesced into a single { type:'text' } step.
 export function decodeMacro(bytes) {
   const steps = [];
-  let text = '';
-  const flush = () => { if (text) { steps.push({ type: 'text', value: text }); text = ''; } };
+  let text = "";
+  const flush = () => {
+    if (text) {
+      steps.push({ type: "text", value: text });
+      text = "";
+    }
+  };
 
-  for (let i = 0; i < bytes.length; ) {
+  for (let i = 0; i < bytes.length;) {
     const b = bytes[i];
     if (b === SS_QMK_PREFIX) {
       flush();
       const tag = bytes[i + 1];
-      if (tag === SS.TAP) { steps.push({ type: 'tap', code: bytes[i + 2] }); i += 3; }
-      else if (tag === SS.DOWN) { steps.push({ type: 'down', code: bytes[i + 2] }); i += 3; }
-      else if (tag === SS.UP) { steps.push({ type: 'up', code: bytes[i + 2] }); i += 3; }
-      else if (tag === SS.DELAY) { steps.push({ type: 'delay', ms: decodeDelay(bytes[i + 2], bytes[i + 3]) }); i += 4; }
-      else { i += 1; } // unknown tag: skip the stray prefix
+      if (tag === SS.TAP) {
+        steps.push({ type: "tap", code: bytes[i + 2] });
+        i += 3;
+      } else if (tag === SS.DOWN) {
+        steps.push({ type: "down", code: bytes[i + 2] });
+        i += 3;
+      } else if (tag === SS.UP) {
+        steps.push({ type: "up", code: bytes[i + 2] });
+        i += 3;
+      } else if (tag === SS.DELAY) {
+        steps.push({ type: "delay", ms: decodeDelay(bytes[i + 2], bytes[i + 3]) });
+        i += 4;
+      } else {
+        i += 1;
+      } // unknown tag: skip the stray prefix
     } else {
       text += String.fromCharCode(b);
       i += 1;
@@ -68,19 +83,25 @@ export function decodeMacro(bytes) {
 export function encodeMacro(steps) {
   const out = [];
   for (const s of steps) {
-    if (s.type === 'text') {
+    if (s.type === "text") {
       for (const ch of String(s.value)) {
         const code = ch.codePointAt(0);
         if (!isTextByte(code)) {
-          throw new Error(`Macro text can't contain ${JSON.stringify(ch)} (0x${code.toString(16)}).`);
+          throw new Error(
+            `Macro text can't contain ${JSON.stringify(ch)} (0x${code.toString(16)}).`
+          );
         }
         out.push(code);
       }
-    } else if (s.type === 'tap') { out.push(SS_QMK_PREFIX, SS.TAP, s.code & 0xff); }
-    else if (s.type === 'down') { out.push(SS_QMK_PREFIX, SS.DOWN, s.code & 0xff); }
-    else if (s.type === 'up') { out.push(SS_QMK_PREFIX, SS.UP, s.code & 0xff); }
-    else if (s.type === 'delay') { out.push(SS_QMK_PREFIX, SS.DELAY, ...encodeDelay(s.ms)); }
-    else throw new Error(`Unknown macro step type: ${s.type}`);
+    } else if (s.type === "tap") {
+      out.push(SS_QMK_PREFIX, SS.TAP, s.code & 0xff);
+    } else if (s.type === "down") {
+      out.push(SS_QMK_PREFIX, SS.DOWN, s.code & 0xff);
+    } else if (s.type === "up") {
+      out.push(SS_QMK_PREFIX, SS.UP, s.code & 0xff);
+    } else if (s.type === "delay") {
+      out.push(SS_QMK_PREFIX, SS.DELAY, ...encodeDelay(s.ms));
+    } else throw new Error(`Unknown macro step type: ${s.type}`);
   }
   return out;
 }

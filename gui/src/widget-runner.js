@@ -1,8 +1,8 @@
 // Drives screen widgets onto the panel: renders the active widget on its
 // interval and streams frames (ScreenStream drops stale frames, so a slow panel
 // never backs up). Optional rotation cycles through widgets every rotateMs.
-import { ScreenStream } from './screen-stream.js';
-import { getWidget, listWidgets, renderWidget } from './widgets.js';
+import { ScreenStream } from "./screen-stream.js";
+import { getWidget, listWidgets, renderWidget } from "./widgets.js";
 
 export class WidgetRunner {
   constructor() {
@@ -38,7 +38,7 @@ export class WidgetRunner {
   start(id, { rotateMs = 8000 } = {}) {
     this.stop();
     this.stream = new ScreenStream({ delayMs: 1 }).open();
-    this.rotate = id === 'rotate';
+    this.rotate = id === "rotate";
     if (this.rotate) {
       const ids = listWidgets().map((w) => w.id);
       let i = 0;

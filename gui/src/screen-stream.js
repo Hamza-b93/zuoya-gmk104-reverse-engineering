@@ -6,8 +6,8 @@
 // A full 180x180 frame is ~1177 HID reports; USB HID caps near 1 report/ms, so
 // expect ~1-1.5 s per frame. Fine for clocks and game stats (slow-changing),
 // not for video. `delayMs` is the inter-report delay (keep it small for streaming).
-import { openInterface, USAGE } from './device.js';
-import { buildReports, buildFramebuffer } from './screen.js';
+import { openInterface, USAGE } from "./device.js";
+import { buildReports, buildFramebuffer } from "./screen.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -27,7 +27,7 @@ export class ScreenStream {
 
   // Queue a 180x180 RGB888 frame. Returns immediately; the newest frame wins.
   push(rgb) {
-    if (this.closed) throw new Error('ScreenStream is closed');
+    if (this.closed) throw new Error("ScreenStream is closed");
     this.pending = rgb;
     if (!this.busy) this.#drain();
   }
@@ -64,7 +64,11 @@ export class ScreenStream {
     this.closed = true;
     this.pending = null;
     if (this.hid) {
-      try { this.hid.close(); } catch { /* already gone */ }
+      try {
+        this.hid.close();
+      } catch {
+        /* already gone */
+      }
       this.hid = null;
     }
   }

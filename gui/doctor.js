@@ -6,24 +6,24 @@
 //
 // Usage:  node doctor.js            # print + write zuoya-doctor-report.md
 //         node doctor.js --no-via   # skip the VIA ping (pure enumeration)
-import HID from 'node-hid';
-import os from 'node:os';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { getProtocolVersion, getLayerCount } from './src/via.js';
-import { matchKeyboard, usageLabel, USAGE } from './src/registry.js';
+import HID from "node-hid";
+import os from "node:os";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { getProtocolVersion, getLayerCount } from "./src/via.js";
+import { matchKeyboard, usageLabel, USAGE } from "./src/registry.js";
 
-const SKIP_VIA = process.argv.includes('--no-via');
-const hex = (n, w = 4) => `0x${(n ?? 0).toString(16).padStart(w, '0')}`;
+const SKIP_VIA = process.argv.includes("--no-via");
+const hex = (n, w = 4) => `0x${(n ?? 0).toString(16).padStart(w, "0")}`;
 const maskSerial = (s) => (s ? `<redacted:${s.length} chars>` : null);
 
 // Linux only: the kernel report descriptor for a /dev/hidrawN path.
 function reportDescriptor(path) {
-  const m = /\/dev\/(hidraw\d+)/.exec(path || '');
+  const m = /\/dev\/(hidraw\d+)/.exec(path || "");
   if (!m) return null;
   const file = `/sys/class/hidraw/${m[1]}/device/report_descriptor`;
   if (!existsSync(file)) return null;
   try {
-    return [...readFileSync(file)].map((b) => b.toString(16).padStart(2, '0')).join(' ');
+    return [...readFileSync(file)].map((b) => b.toString(16).padStart(2, "0")).join(" ");
   } catch {
     return null;
   }
@@ -76,14 +76,14 @@ function collect() {
   for (const b of boards.values()) {
     const pages = new Set(b.interfaces.map((i) => i.role).filter(Boolean));
     b.capabilities = {
-      keymap: pages.has('VIA'),
-      screen: pages.has('SCREEN'),
-      ota: pages.has('OTA'),
+      keymap: pages.has("VIA"),
+      screen: pages.has("SCREEN"),
+      ota: pages.has("OTA"),
     };
     b.appCandidate = b.capabilities.keymap; // VIA is the minimum bar
   }
   return {
-    tool: 'zuoya-doctor',
+    tool: "zuoya-doctor",
     generatedAt: new Date().toISOString(),
     host: { platform: os.platform(), arch: os.arch(), node: process.version },
     boards: [...boards.values()],
@@ -91,41 +91,51 @@ function collect() {
 }
 
 function toMarkdown(report) {
-  const lines = ['# Keyboard diagnostic dump', ''];
+  const lines = ["# Keyboard diagnostic dump", ""];
   lines.push(`- Tool: \`${report.tool}\``);
   lines.push(`- Host: ${report.host.platform}/${report.host.arch}, Node ${report.host.node}`);
-  lines.push('');
+  lines.push("");
   for (const b of report.boards) {
-    const caps = Object.entries(b.capabilities).filter(([, v]) => v).map(([k]) => k);
-    lines.push(`## ${b.product ?? 'Unknown'} — ${b.vendorId}:${b.productId}`);
-    lines.push(`- Manufacturer: ${b.manufacturer ?? '?'}`);
-    lines.push(`- Known to this app: ${b.known ?? 'no'}`);
-    lines.push(`- App candidate (has VIA): ${b.appCandidate ? 'yes' : 'no'}  ·  capabilities: ${caps.join(', ') || 'none detected'}`);
-    lines.push('- Interfaces:');
+    const caps = Object.entries(b.capabilities)
+      .filter(([, v]) => v)
+      .map(([k]) => k);
+    lines.push(`## ${b.product ?? "Unknown"} — ${b.vendorId}:${b.productId}`);
+    lines.push(`- Manufacturer: ${b.manufacturer ?? "?"}`);
+    lines.push(`- Known to this app: ${b.known ?? "no"}`);
+    lines.push(
+      `- App candidate (has VIA): ${b.appCandidate ? "yes" : "no"}  ·  capabilities: ${caps.join(", ") || "none detected"}`
+    );
+    lines.push("- Interfaces:");
     for (const i of b.interfaces) {
-      const tag = i.role ? ` **${i.role}**` : '';
-      const via = i.via ? (i.via.error ? ` (VIA ping failed: ${i.via.error})` : ` (VIA proto ${i.via.protocolVersion}, ${i.via.layerCount} layers)`) : '';
-      lines.push(`  - usagePage ${i.usagePage}, usage ${i.usage}, iface ${i.interface}${tag}${via}`);
+      const tag = i.role ? ` **${i.role}**` : "";
+      const via = i.via
+        ? i.via.error
+          ? ` (VIA ping failed: ${i.via.error})`
+          : ` (VIA proto ${i.via.protocolVersion}, ${i.via.layerCount} layers)`
+        : "";
+      lines.push(
+        `  - usagePage ${i.usagePage}, usage ${i.usage}, iface ${i.interface}${tag}${via}`
+      );
     }
-    lines.push('');
+    lines.push("");
   }
-  lines.push('<details><summary>Full JSON (includes HID report descriptors)</summary>', '');
-  lines.push('```json', JSON.stringify(report, null, 2), '```', '</details>', '');
-  return lines.join('\n');
+  lines.push("<details><summary>Full JSON (includes HID report descriptors)</summary>", "");
+  lines.push("```json", JSON.stringify(report, null, 2), "```", "</details>", "");
+  return lines.join("\n");
 }
 
 const report = collect();
 const md = toMarkdown(report);
-const outMd = 'zuoya-doctor-report.md';
+const outMd = "zuoya-doctor-report.md";
 writeFileSync(outMd, md);
 
 // Console summary.
 console.log(`zuoya-doctor — ${report.boards.length} HID device group(s) found\n`);
 for (const b of report.boards) {
-  const flag = b.known ? `known: ${b.known}` : b.appCandidate ? 'VIA candidate' : 'not a candidate';
-  console.log(`• ${b.product ?? 'Unknown'}  ${b.vendorId}:${b.productId}  [${flag}]`);
+  const flag = b.known ? `known: ${b.known}` : b.appCandidate ? "VIA candidate" : "not a candidate";
+  console.log(`• ${b.product ?? "Unknown"}  ${b.vendorId}:${b.productId}  [${flag}]`);
   for (const i of b.interfaces) {
-    const role = i.role ? ` <= ${i.role}` : '';
+    const role = i.role ? ` <= ${i.role}` : "";
     console.log(`    usagePage ${i.usagePage}  usage ${i.usage}  iface ${i.interface}${role}`);
   }
 }

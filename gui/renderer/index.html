@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:"
+    />
     <title>Keeb Control</title>
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -38,7 +41,8 @@
           <div class="card-head">
             <h2>Screen</h2>
             <div class="controls">
-              <label>Fit
+              <label
+                >Fit
                 <select id="fit">
                   <option value="cover">cover (crop)</option>
                   <option value="contain">contain (letterbox)</option>
@@ -74,7 +78,10 @@
               <button id="btn-keymap-read">Read from keyboard</button>
             </div>
           </div>
-          <div id="keymap-status" class="status">Read the keymap, click a key, then pick a new keycode. Writes go straight to the keyboard.</div>
+          <div id="keymap-status" class="status">
+            Read the keymap, click a key, then pick a new keycode. Writes go straight to the
+            keyboard.
+          </div>
           <div id="keyboard" class="keyboard"></div>
         </section>
 
@@ -84,11 +91,21 @@
             <button id="picker-close" class="ghost">Close</button>
           </div>
           <div class="raw-row">
-            <label>Raw keycode
-              <input id="raw-hex" type="text" inputmode="text" placeholder="0x001d" autocomplete="off" spellcheck="false" />
+            <label
+              >Raw keycode
+              <input
+                id="raw-hex"
+                type="text"
+                inputmode="text"
+                placeholder="0x001d"
+                autocomplete="off"
+                spellcheck="false"
+              />
             </label>
             <button id="raw-assign" class="ghost">Assign</button>
-            <span id="raw-hint" class="muted">any 16-bit VIA code, e.g. <code>0x5201</code> = MO(1)</span>
+            <span id="raw-hint" class="muted"
+              >any 16-bit VIA code, e.g. <code>0x5201</code> = MO(1)</span
+            >
           </div>
           <div id="picker" class="picker"></div>
         </section>
@@ -104,7 +121,10 @@
               <button id="btn-macro-read">Read from keyboard</button>
             </div>
           </div>
-          <div id="macro-status" class="status">Read the keyboard to load its macro slots. Each macro is a sequence of typed text, key taps/holds, and delays.</div>
+          <div id="macro-status" class="status">
+            Read the keyboard to load its macro slots. Each macro is a sequence of typed text, key
+            taps/holds, and delays.
+          </div>
           <div id="macro-editor" class="macro-editor hidden">
             <div class="macro-steps-head">
               <span id="macro-target" class="tag">Macro 0</span>
@@ -137,9 +157,18 @@
               <button id="btn-kanata-generate">Generate from keyboard</button>
             </div>
           </div>
-          <div id="kanata-status" class="status">Generate a <code>.kbd</code> config from your current layout — host-side remapping (layers, combos, tap-hold) with no flashing. Needs the <code>kanata</code> binary to run.</div>
+          <div id="kanata-status" class="status">
+            Generate a <code>.kbd</code> config from your current layout — host-side remapping
+            (layers, combos, tap-hold) with no flashing. Needs the <code>kanata</code> binary to
+            run.
+          </div>
           <div id="kanata-detect" class="kanata-detect"></div>
-          <textarea id="kanata-config" class="kanata-config" spellcheck="false" placeholder="Click “Generate from keyboard” to build a starting config from your current keymap…"></textarea>
+          <textarea
+            id="kanata-config"
+            class="kanata-config"
+            spellcheck="false"
+            placeholder="Click “Generate from keyboard” to build a starting config from your current keymap…"
+          ></textarea>
           <div class="kanata-actions">
             <button id="btn-kanata-save" disabled>Save .kbd…</button>
             <span class="muted">Then run it yourself: <code>kanata --cfg your-file.kbd</code></span>
@@ -157,7 +186,10 @@
               <button id="btn-light-save">Save to keyboard</button>
             </div>
           </div>
-          <div id="light-status" class="status">Global effect, brightness, speed and color. Read the keyboard to load its current values.</div>
+          <div id="light-status" class="status">
+            Global effect, brightness, speed and color. Read the keyboard to load its current
+            values.
+          </div>
           <div class="light-grid">
             <div class="light-controls">
               <label class="slider-row">
@@ -186,7 +218,11 @@
               <span class="muted">color preview</span>
             </div>
           </div>
-          <p class="muted light-note">Changes apply live as you drag. <strong>Save to keyboard</strong> persists them to flash so they survive a replug. Effect is a firmware mode index — step through it to find the modes your board has.</p>
+          <p class="muted light-note">
+            Changes apply live as you drag. <strong>Save to keyboard</strong> persists them to flash
+            so they survive a replug. Effect is a firmware mode index — step through it to find the
+            modes your board has.
+          </p>
         </section>
       </div>
 
@@ -197,10 +233,20 @@
             <h2>Profiles</h2>
             <button id="btn-profile-import" class="ghost">Import…</button>
           </div>
-          <div id="profile-status" class="status">A profile saves the whole keymap (all layers) plus RGB lighting, so you can switch setups in one click.</div>
+          <div id="profile-status" class="status">
+            A profile saves the whole keymap (all layers) plus RGB lighting, so you can switch
+            setups in one click.
+          </div>
           <div class="raw-row">
-            <label>Name
-              <input id="profile-name" type="text" placeholder="e.g. gaming" autocomplete="off" spellcheck="false" />
+            <label
+              >Name
+              <input
+                id="profile-name"
+                type="text"
+                placeholder="e.g. gaming"
+                autocomplete="off"
+                spellcheck="false"
+              />
             </label>
             <button id="btn-profile-save">Save current</button>
           </div>
@@ -215,7 +261,9 @@
             <h2>Screen widgets</h2>
             <button id="btn-widget-stop" class="ghost" disabled>Stop</button>
           </div>
-          <div id="widget-status" class="status">Live content streamed to the 180×180 panel. Start one and leave it running.</div>
+          <div id="widget-status" class="status">
+            Live content streamed to the 180×180 panel. Start one and leave it running.
+          </div>
           <div id="widget-grid" class="widget-grid"></div>
         </section>
       </div>

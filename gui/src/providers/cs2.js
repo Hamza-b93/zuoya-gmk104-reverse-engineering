@@ -7,7 +7,7 @@
 // parseCs2() is pure (testable without the network). createCs2Provider() runs
 // the endpoint. `player` is the local player when playing, or the observed slot
 // when spectating; both carry match_stats, so parsing is the same.
-import { createGsiServer } from './gsi-server.js';
+import { createGsiServer } from "./gsi-server.js";
 
 export function parseCs2(body) {
   const player = body?.player ?? null;
@@ -17,13 +17,13 @@ export function parseCs2(body) {
   const round = body?.round ?? {};
 
   return {
-    provider: 'cs2',
-    inGame: (map.phase ?? '') === 'live',
+    provider: "cs2",
+    inGame: (map.phase ?? "") === "live",
     mapPhase: map.phase ?? null,
     roundPhase: round.phase ?? null,
     mapName: cleanMap(map.name),
     team: player?.team ?? null, // "CT" | "T"
-    name: typeof player?.name === 'string' ? player.name : null,
+    name: typeof player?.name === "string" ? player.name : null,
     kills: num(ms.kills),
     deaths: num(ms.deaths),
     assists: num(ms.assists),
@@ -40,19 +40,27 @@ export function parseCs2(body) {
 }
 
 function num(v) {
-  return typeof v === 'number' ? v : null;
+  return typeof v === "number" ? v : null;
 }
 
 // "de_dust2" -> "Dust2", "cs_office" -> "Office".
 function cleanMap(name) {
-  if (typeof name !== 'string' || !name) return null;
-  const base = name.replace(/^(de|cs|ar|dz|gd)_/, '');
+  if (typeof name !== "string" || !name) return null;
+  const base = name.replace(/^(de|cs|ar|dz|gd)_/, "");
   return base.charAt(0).toUpperCase() + base.slice(1);
 }
 
-export function createCs2Provider({ port = 3201, host = '127.0.0.1', token, onUpdate, onError } = {}) {
+export function createCs2Provider({
+  port = 3201,
+  host = "127.0.0.1",
+  token,
+  onUpdate,
+  onError,
+} = {}) {
   return createGsiServer({
-    port, host, token,
+    port,
+    host,
+    token,
     onBody: (body) => onUpdate?.(parseCs2(body), body),
     onError,
   });
@@ -62,7 +70,7 @@ export function createCs2Provider({ port = 3201, host = '127.0.0.1', token, onUp
 //   <Steam>/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/
 //     gamestate_integration_keeb-control.cfg
 export function cs2ConfigFile({ port = 3201, token } = {}) {
-  const auth = token ? `\n    "auth"\n    {\n        "token" "${token}"\n    }` : '';
+  const auth = token ? `\n    "auth"\n    {\n        "token" "${token}"\n    }` : "";
   return (
     `"keeb-control"\n` +
     `{\n` +
@@ -84,4 +92,4 @@ export function cs2ConfigFile({ port = 3201, token } = {}) {
   );
 }
 
-export const CS2_CONFIG_FILENAME = 'gamestate_integration_keeb-control.cfg';
+export const CS2_CONFIG_FILENAME = "gamestate_integration_keeb-control.cfg";

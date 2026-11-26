@@ -1,6 +1,6 @@
 // Sends screen reports to the GMK104 screen interface (usage page 0xFF1C).
-import { openInterface, USAGE } from './device.js';
-import { imageToReports } from './screen.js';
+import { openInterface, USAGE } from "./device.js";
+import { imageToReports } from "./screen.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

@@ -8,20 +8,20 @@
 // parseGsi() is pure (testable without the network). createDota2Provider() runs
 // the HTTP server. Key names vary slightly across Dota builds/spectator-vs-player,
 // so parsing is defensive.
-import { createGsiServer } from './gsi-server.js';
+import { createGsiServer } from "./gsi-server.js";
 
 // Normalize a raw GSI body into a stable GameState shape.
 export function parseGsi(body) {
   const player = pickPlayer(body?.player);
-  const hero = firstObjectWith(body?.hero, 'name') ?? body?.hero ?? {};
+  const hero = firstObjectWith(body?.hero, "name") ?? body?.hero ?? {};
   const map = body?.map ?? {};
-  const inGame = (map.game_state ?? '') === 'DOTA_GAMERULES_STATE_GAME_IN_PROGRESS';
+  const inGame = (map.game_state ?? "") === "DOTA_GAMERULES_STATE_GAME_IN_PROGRESS";
 
   return {
-    provider: 'dota2',
+    provider: "dota2",
     inGame,
     gameState: map.game_state ?? null,
-    clockTime: typeof map.clock_time === 'number' ? map.clock_time : null,
+    clockTime: typeof map.clock_time === "number" ? map.clock_time : null,
     kills: num(player?.kills),
     deaths: num(player?.deaths ?? player?.death), // some samples use "death"
     assists: num(player?.assists),
@@ -35,21 +35,21 @@ export function parseGsi(body) {
 }
 
 function num(v) {
-  return typeof v === 'number' ? v : null;
+  return typeof v === "number" ? v : null;
 }
 
 // The `player` field is a flat object when you're playing, or nested
 // (team2/team3 -> player slots) when spectating. Return the best flat player.
 function pickPlayer(playerField) {
-  if (!playerField || typeof playerField !== 'object') return null;
-  if (typeof playerField.kills === 'number') return playerField; // playing
-  return firstObjectWith(playerField, 'kills'); // spectator: dig for a slot
+  if (!playerField || typeof playerField !== "object") return null;
+  if (typeof playerField.kills === "number") return playerField; // playing
+  return firstObjectWith(playerField, "kills"); // spectator: dig for a slot
 }
 
 // Depth-first search for the first nested object that has `key`.
 function firstObjectWith(obj, key, depth = 0) {
-  if (!obj || typeof obj !== 'object' || depth > 4) return null;
-  if (key in obj && typeof obj[key] !== 'object') return obj;
+  if (!obj || typeof obj !== "object" || depth > 4) return null;
+  if (key in obj && typeof obj[key] !== "object") return obj;
   for (const v of Object.values(obj)) {
     const found = firstObjectWith(v, key, depth + 1);
     if (found) return found;
@@ -58,15 +58,23 @@ function firstObjectWith(obj, key, depth = 0) {
 }
 
 function cleanHeroName(name) {
-  if (typeof name !== 'string') return null;
-  return name.replace(/^npc_dota_hero_/, '').replace(/_/g, ' ');
+  if (typeof name !== "string") return null;
+  return name.replace(/^npc_dota_hero_/, "").replace(/_/g, " ");
 }
 
 // Start the GSI HTTP endpoint. Calls onUpdate(gameState, rawBody) per POST.
 // Returns { server, close() }.
-export function createDota2Provider({ port = 3200, host = '127.0.0.1', token, onUpdate, onError } = {}) {
+export function createDota2Provider({
+  port = 3200,
+  host = "127.0.0.1",
+  token,
+  onUpdate,
+  onError,
+} = {}) {
   return createGsiServer({
-    port, host, token,
+    port,
+    host,
+    token,
     onBody: (body) => onUpdate?.(parseGsi(body), body),
     onError,
   });
@@ -77,7 +85,7 @@ export function createDota2Provider({ port = 3200, host = '127.0.0.1', token, on
 //     gamestate_integration_keeb-control.cfg
 // and launch Dota 2 with  -gamestateintegration  in its launch options.
 export function dota2ConfigFile({ port = 3200, token } = {}) {
-  const auth = token ? `\n    "auth"\n    {\n        "token" "${token}"\n    }` : '';
+  const auth = token ? `\n    "auth"\n    {\n        "token" "${token}"\n    }` : "";
   return (
     `"keeb-control"\n` +
     `{\n` +
@@ -97,4 +105,4 @@ export function dota2ConfigFile({ port = 3200, token } = {}) {
   );
 }
 
-export const DOTA2_CONFIG_FILENAME = 'gamestate_integration_keeb-control.cfg';
+export const DOTA2_CONFIG_FILENAME = "gamestate_integration_keeb-control.cfg";

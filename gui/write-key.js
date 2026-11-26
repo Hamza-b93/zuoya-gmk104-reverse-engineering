@@ -7,35 +7,41 @@
 //   node write-key.js <layer> <row> <col> <code>     # write, then confirm
 //
 // <code> is a 16-bit VIA keycode: 0x-hex (0x001d), bare hex (1d), or decimal.
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { withVia, getBuffer, setBuffer } from './src/via.js';
-import { buildLayout, keyOffset } from './src/layout.js';
-import { keycodeName } from './src/keycodes.js';
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { withVia, getBuffer, setBuffer } from "./src/via.js";
+import { buildLayout, keyOffset } from "./src/layout.js";
+import { keycodeName } from "./src/keycodes.js";
 
-const DEF_PATH = fileURLToPath(new URL('../ZUOYA-GMK104-USB.json', import.meta.url));
+const DEF_PATH = fileURLToPath(new URL("../ZUOYA-GMK104-USB.json", import.meta.url));
 
 function parseCode(text) {
   const t = text.trim();
   const isHex = /^0x[0-9a-f]+$/i.test(t) || /^[0-9a-f]*[a-f][0-9a-f]*$/i.test(t);
-  const n = isHex ? Number.parseInt(t.replace(/^0x/i, ''), 16) : Number.parseInt(t, 10);
+  const n = isHex ? Number.parseInt(t.replace(/^0x/i, ""), 16) : Number.parseInt(t, 10);
   if (!Number.isInteger(n) || n < 0 || n > 0xffff) return null;
   return n;
 }
 
-const fmt = (code) => `0x${code.toString(16).padStart(4, '0')} (${keycodeName(code)})`;
+const fmt = (code) => `0x${code.toString(16).padStart(4, "0")} (${keycodeName(code)})`;
 
 function main() {
   const [layerS, rowS, colS, codeS] = process.argv.slice(2);
   if (layerS === undefined || rowS === undefined || colS === undefined) {
-    console.error('Usage: node write-key.js <layer> <row> <col> [code]');
+    console.error("Usage: node write-key.js <layer> <row> <col> [code]");
     process.exit(2);
   }
   const layer = Number(layerS);
   const row = Number(rowS);
   const col = Number(colS);
-  const { rows, cols } = buildLayout(JSON.parse(readFileSync(DEF_PATH, 'utf8')));
-  if (![layer, row, col].every(Number.isInteger) || row < 0 || row >= rows || col < 0 || col >= cols) {
+  const { rows, cols } = buildLayout(JSON.parse(readFileSync(DEF_PATH, "utf8")));
+  if (
+    ![layer, row, col].every(Number.isInteger) ||
+    row < 0 ||
+    row >= rows ||
+    col < 0 ||
+    col >= cols
+  ) {
     console.error(`row/col must be inside the ${rows}x${cols} matrix; layer >= 0.`);
     process.exit(2);
   }

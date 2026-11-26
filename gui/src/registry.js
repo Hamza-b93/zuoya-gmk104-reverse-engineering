@@ -14,19 +14,19 @@ export const USAGE = {
 
 // Capabilities we can light up when a given usage page is present.
 export const CAPABILITY = {
-  [USAGE.VIA]: 'keymap',
-  [USAGE.SCREEN]: 'screen',
-  [USAGE.OTA]: 'ota',
+  [USAGE.VIA]: "keymap",
+  [USAGE.SCREEN]: "screen",
+  [USAGE.OTA]: "ota",
 };
 
 export const KNOWN_KEYBOARDS = [
   {
-    id: 'zuoya-gmk104',
-    name: 'ZUOYA GMK104',
+    id: "zuoya-gmk104",
+    name: "ZUOYA GMK104",
     vendorId: 0x320f,
-    productIds: { 0x5055: 'wired (USB)', 0x5088: '2.4GHz dongle' },
-    via: 'ZUOYA-GMK104-USB.json',
-    notes: 'Fully supported: keymap read/write, 180x180 RGB565 screen upload.',
+    productIds: { 0x5055: "wired (USB)", 0x5088: "2.4GHz dongle" },
+    via: "ZUOYA-GMK104-USB.json",
+    notes: "Fully supported: keymap read/write, 180x180 RGB565 screen upload.",
   },
   // Add more boards here. A board is a candidate for this app if it exposes a
   // VIA interface (usage page 0xFF60); the screen tool additionally needs a
@@ -38,7 +38,7 @@ export const KNOWN_KEYBOARDS = [
 export function matchKeyboard(vendorId, productId) {
   return (
     KNOWN_KEYBOARDS.find(
-      (k) => k.vendorId === vendorId && (productId == null || productId in k.productIds),
+      (k) => k.vendorId === vendorId && (productId == null || productId in k.productIds)
     ) ?? null
   );
 }

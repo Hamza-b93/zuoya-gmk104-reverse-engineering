@@ -1,6 +1,6 @@
 // Minimal VIA protocol codec over a node-hid device (usage page 0xFF60).
 // VIA uses 32-byte reports; on hidraw we prepend report ID 0x00 on write.
-import { openInterface, USAGE } from './device.js';
+import { openInterface, USAGE } from "./device.js";
 
 export const VIA_CMD = {
   GET_PROTOCOL_VERSION: 0x01,
@@ -33,11 +33,12 @@ export function transact(dev, cmd, args = [], timeoutMs = 500) {
   dev.write([0x00, ...payload]);
 
   const reply = dev.readTimeout(timeoutMs);
-  if (!reply || reply.length === 0) throw new Error(`VIA cmd 0x${cmd.toString(16)}: no reply (timeout)`);
+  if (!reply || reply.length === 0)
+    throw new Error(`VIA cmd 0x${cmd.toString(16)}: no reply (timeout)`);
   const buf = Buffer.from(reply);
   if (buf[0] !== cmd) {
     throw new Error(
-      `VIA cmd 0x${cmd.toString(16)}: reply echoed 0x${buf[0].toString(16)} (unexpected)`,
+      `VIA cmd 0x${cmd.toString(16)}: reply echoed 0x${buf[0].toString(16)} (unexpected)`
     );
   }
   return buf;
@@ -125,7 +126,11 @@ export function readMacroBuffer(dev, totalBytes) {
   const out = Buffer.alloc(totalBytes);
   for (let off = 0; off < totalBytes; off += BUFFER_CHUNK) {
     const n = Math.min(BUFFER_CHUNK, totalBytes - off);
-    const r = transact(dev, VIA_CMD.DYNAMIC_KEYMAP_MACRO_GET_BUFFER, [(off >> 8) & 0xff, off & 0xff, n]);
+    const r = transact(dev, VIA_CMD.DYNAMIC_KEYMAP_MACRO_GET_BUFFER, [
+      (off >> 8) & 0xff,
+      off & 0xff,
+      n,
+    ]);
     r.subarray(4, 4 + n).copy(out, off);
   }
   return out;
@@ -136,7 +141,12 @@ export function writeMacroBuffer(dev, buf) {
   for (let off = 0; off < buf.length; off += BUFFER_CHUNK) {
     const n = Math.min(BUFFER_CHUNK, buf.length - off);
     const chunk = buf.subarray(off, off + n);
-    transact(dev, VIA_CMD.DYNAMIC_KEYMAP_MACRO_SET_BUFFER, [(off >> 8) & 0xff, off & 0xff, n, ...chunk]);
+    transact(dev, VIA_CMD.DYNAMIC_KEYMAP_MACRO_SET_BUFFER, [
+      (off >> 8) & 0xff,
+      off & 0xff,
+      n,
+      ...chunk,
+    ]);
   }
 }
 

@@ -1,10 +1,10 @@
 // Screen widgets: each renders a 180x180 RGB888 frame from host data, on an
 // interval. The screen has no RTC/sensors, so everything is computed on the PC
 // and streamed. Pure-ish (data from node:os / sysfs); no device I/O here.
-import os from 'node:os';
-import { readFileSync } from 'node:fs';
-import { svgFrame, clockSvg, statsSvg, renderSvg, svgToPngDataUrl } from './render.js';
-import { nowPlayingScene } from './providers/nowplaying.js';
+import os from "node:os";
+import { readFileSync } from "node:fs";
+import { svgFrame, clockSvg, statsSvg, renderSvg, svgToPngDataUrl } from "./render.js";
+import { nowPlayingScene } from "./providers/nowplaying.js";
 
 const pct = (n) => Math.round(n);
 
@@ -31,9 +31,11 @@ function cpuPercent() {
 // --- Optional CPU temperature (Linux thermal zone) ---
 function cpuTempC() {
   try {
-    const raw = Number(readFileSync('/sys/class/thermal/thermal_zone0/temp', 'utf8').trim());
+    const raw = Number(readFileSync("/sys/class/thermal/thermal_zone0/temp", "utf8").trim());
     if (Number.isFinite(raw) && raw > 0) return Math.round(raw / 1000);
-  } catch { /* not available */ }
+  } catch {
+    /* not available */
+  }
   return null;
 }
 
@@ -47,41 +49,45 @@ function fmtUptime(sec) {
 // Each widget: { id, name, defaultIntervalMs, scene(now) -> inner SVG, background }.
 export const WIDGETS = [
   {
-    id: 'clock',
-    name: 'Clock',
+    id: "clock",
+    name: "Clock",
     defaultIntervalMs: 1000,
-    background: '#0b0f17',
+    background: "#0b0f17",
     scene() {
       const now = new Date();
-      const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      const date = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      const time = now.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      const date = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
       return clockSvg({ time, date });
     },
   },
   {
-    id: 'sysmon',
-    name: 'System monitor',
+    id: "sysmon",
+    name: "System monitor",
     defaultIntervalMs: 2000,
-    background: '#0b0f17',
+    background: "#0b0f17",
     scene() {
       const cpu = cpuPercent();
       const memUsed = os.totalmem() - os.freemem();
       const memPct = pct((memUsed / os.totalmem()) * 100);
       const temp = cpuTempC();
       const rows = [
-        { label: 'CPU', value: `${cpu}%`, pct: cpu },
-        { label: 'RAM', value: `${(memUsed / 1e9).toFixed(1)} GB`, pct: memPct },
+        { label: "CPU", value: `${cpu}%`, pct: cpu },
+        { label: "RAM", value: `${(memUsed / 1e9).toFixed(1)} GB`, pct: memPct },
       ];
-      if (temp != null) rows.push({ label: 'Temp', value: `${temp}°C`, pct: Math.min(100, temp) });
-      rows.push({ label: 'Up', value: fmtUptime(os.uptime()) });
+      if (temp != null) rows.push({ label: "Temp", value: `${temp}°C`, pct: Math.min(100, temp) });
+      rows.push({ label: "Up", value: fmtUptime(os.uptime()) });
       return statsSvg({ title: os.hostname().slice(0, 18).toUpperCase(), rows });
     },
   },
   {
-    id: 'nowplaying',
-    name: 'Now playing',
+    id: "nowplaying",
+    name: "Now playing",
     defaultIntervalMs: 3000,
-    background: '#0b0f17',
+    background: "#0b0f17",
     scene() {
       return nowPlayingScene(); // Steam/Lutris game logo, or "Nothing playing"
     },

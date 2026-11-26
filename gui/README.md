@@ -1,12 +1,12 @@
 # Keeb Control (Track A — Linux GUI, no flashing)
 
-**Keeb Control** is an *unofficial, community* desktop app to configure the ZUOYA GMK104's **keys**
+**Keeb Control** is an _unofficial, community_ desktop app to configure the ZUOYA GMK104's **keys**
 and **color screen** — and, increasingly, other compatible VIA keyboards — from Linux by talking to
 the **stock firmware** over `hidraw`. Nothing is flashed, so 2.4G / screen / RGB stay 100% intact.
 Not affiliated with or endorsed by ZUOYA. See [`../docs/09-roadmap.md`](../docs/09-roadmap.md) for
 how this fits the bigger plan.
 
-- **Package id:** `io.github.Hamza-b93.keeb_control`  ·  **License:** GPL-3.0-or-later
+- **Package id:** `io.github.Hamza-b93.keeb_control` · **License:** GPL-3.0-or-later
 - **Stack:** Electron + Node (`node-hid`, `sharp`). UI is hand-rolled CSS for now (Tailwind build
   step is a planned follow-up).
 
@@ -18,32 +18,32 @@ Run it with `npm start`. Device layer, keymap editor and screen upload are all w
 hardware-verified; `v0.1.1` is packaged (AppImage/Snap/Flatpak) as a draft release. Next: make the
 app registry-driven so it supports boards beyond the GMK104 (see "Next" at the bottom).
 
-| Piece | State |
-|---|---|
-| Device discovery by HID usage page (VIA / screen / OTA) | ✅ working |
-| VIA keymap **read** (`get_buffer` 0x12) → decodes to real keys | ✅ verified |
-| VIA keymap **write** (`set_buffer` 0x13) | ✅ verified on hardware (read-back confirmed) |
-| Layer count (= 4) | ✅ |
-| Screen upload protocol (180×180 RGB565-BE) | ✅ fully RE'd ([docs/08](../docs/08-screen-protocol.md)) |
-| Screen codec (`src/screen.js`) | ✅ ported; matches the captured upload offline (`npm run test:screen`). |
-| Screen device write (`src/screen-device.js`) | ✅ verified on hardware: four-quadrant test pattern (`node send-test-pattern.js`) shows the correct orientation. |
-| Electron shell (window + secure IPC bridge) | ✅ boots; `main.js` + `preload.cjs` + `renderer/`. `npm start`. |
-| App UI — detect device, screen uploader | ✅ cards wired to the device layer over IPC. Screen uploader has drag-and-drop + a 180×180 live preview (fit toggle) + push. |
-| Image → screen CLI + decoder (`src/image.js`, `upload-image.js`) | ✅ `npm run upload -- photo.png`; offline test `npm run test:image`. |
-| Keymap-grid editor UI (read → click → `set_buffer` write-back) | ✅ built: full board from the VIA JSON, per-layer, keycode picker, write with read-back confirm. Write path **verified on hardware** (`0,0` Esc→Z→Esc round trip, read-back confirmed). |
-| Headless write check (`write-key.js`) | ✅ `npm run write-key -- <layer> <row> <col> [code]` — read a cell, or write + confirm, no GUI. |
-| Macros editor (`src/macros.js`) | ✅ **Macros** tab: VIA dynamic macros as text / tap / hold / release / delay steps, with a byte-budget guard, write + reset-all. Codec tested offline (`npm run test:macros`). **Unverified on hardware** — reports "no macro support" if the stock firmware doesn't implement the macro commands. |
-| KLE layout parser (`src/layout.js`) | ✅ parses the VIA definition; offline test `npm run test:layout`. |
-| Diagnostics dump (`doctor.js`) + keyboard registry (`src/registry.js`) | ✅ `npm run doctor` writes a redacted report for issue-based board support. |
-| RGB lighting (`src/lighting.js`, `set-light.js`) | ✅ **Lighting** tab + CLI: effect/brightness/speed/hue/sat over VIA custom channel 3, live sliders, read-back + save-to-flash. Codec tested offline (`npm run test:lighting`). Not yet exercised on hardware. |
-| Profiles (`src/profiles.js`) | ✅ **Profiles** tab: snapshot the full keymap (all layers) + lighting to portable JSON, re-apply in one click, import/export. Capture/apply tested offline (`npm run test:profiles`). |
-| Kanata config generator (`src/kanata.js`) | ✅ **Kanata** tab: generate a `.kbd` from the physical layout + current keymap (HID → Kanata names, aligned `defsrc`/`deflayer base` + scaffold), edit, and save. Detects the `kanata` binary + `/dev/uinput` access. Generator tested offline (`npm run test:kanata`). Running kanata (process management) is a follow-up. |
-| Packaging (AppImage / Snap / Flatpak) | ✅ electron-builder config + CI release workflow. AppImage build verified; Snap/Flatpak via CI. |
-| Live game stats on the screen (Dota 2 · CS2) | ✅ pipeline built + offline-verified (GSI listen → parse → render → codec frame) for both games via a shared GSI server. Device streaming not yet run on hardware. `npm run game -- --game cs2`. |
-| Now playing widget (Steam / Lutris logo) | ✅ detects the running game and shows its **logo** (`src/providers/nowplaying.js`); Steam via `/proc` + `registry.vdf` + local library-cache art, Lutris best-effort. All local, no web API. Parsers tested offline (`npm run test:nowplaying`). |
-| Screen widgets (clock, system monitor, now-playing, rotation) | ✅ GUI tab + `npm run widgets`; live previews, start/stop/rotate. Streams host data to the panel. Device streaming not yet run on hardware. |
-| Styling: hand-rolled CSS for now; Tailwind build step | ⬜ not wired (CSS in `renderer/style.css`) |
-| udev rule (`linux/92-zuoya-via.rules`) | ⚠️ installed to `/etc/udev/rules.d/`, but its `uaccess` ACL was not applied on the test machine. The screen node was opened with `chgrp wheel` + `chmod 0660` instead. |
+| Piece                                                                  | State                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Device discovery by HID usage page (VIA / screen / OTA)                | ✅ working                                                                                                                                                                                                                                                                                                                  |
+| VIA keymap **read** (`get_buffer` 0x12) → decodes to real keys         | ✅ verified                                                                                                                                                                                                                                                                                                                 |
+| VIA keymap **write** (`set_buffer` 0x13)                               | ✅ verified on hardware (read-back confirmed)                                                                                                                                                                                                                                                                               |
+| Layer count (= 4)                                                      | ✅                                                                                                                                                                                                                                                                                                                          |
+| Screen upload protocol (180×180 RGB565-BE)                             | ✅ fully RE'd ([docs/08](../docs/08-screen-protocol.md))                                                                                                                                                                                                                                                                    |
+| Screen codec (`src/screen.js`)                                         | ✅ ported; matches the captured upload offline (`npm run test:screen`).                                                                                                                                                                                                                                                     |
+| Screen device write (`src/screen-device.js`)                           | ✅ verified on hardware: four-quadrant test pattern (`node send-test-pattern.js`) shows the correct orientation.                                                                                                                                                                                                            |
+| Electron shell (window + secure IPC bridge)                            | ✅ boots; `main.js` + `preload.cjs` + `renderer/`. `npm start`.                                                                                                                                                                                                                                                             |
+| App UI — detect device, screen uploader                                | ✅ cards wired to the device layer over IPC. Screen uploader has drag-and-drop + a 180×180 live preview (fit toggle) + push.                                                                                                                                                                                                |
+| Image → screen CLI + decoder (`src/image.js`, `upload-image.js`)       | ✅ `npm run upload -- photo.png`; offline test `npm run test:image`.                                                                                                                                                                                                                                                        |
+| Keymap-grid editor UI (read → click → `set_buffer` write-back)         | ✅ built: full board from the VIA JSON, per-layer, keycode picker, write with read-back confirm. Write path **verified on hardware** (`0,0` Esc→Z→Esc round trip, read-back confirmed).                                                                                                                                     |
+| Headless write check (`write-key.js`)                                  | ✅ `npm run write-key -- <layer> <row> <col> [code]` — read a cell, or write + confirm, no GUI.                                                                                                                                                                                                                             |
+| Macros editor (`src/macros.js`)                                        | ✅ **Macros** tab: VIA dynamic macros as text / tap / hold / release / delay steps, with a byte-budget guard, write + reset-all. Codec tested offline (`npm run test:macros`). **Unverified on hardware** — reports "no macro support" if the stock firmware doesn't implement the macro commands.                          |
+| KLE layout parser (`src/layout.js`)                                    | ✅ parses the VIA definition; offline test `npm run test:layout`.                                                                                                                                                                                                                                                           |
+| Diagnostics dump (`doctor.js`) + keyboard registry (`src/registry.js`) | ✅ `npm run doctor` writes a redacted report for issue-based board support.                                                                                                                                                                                                                                                 |
+| RGB lighting (`src/lighting.js`, `set-light.js`)                       | ✅ **Lighting** tab + CLI: effect/brightness/speed/hue/sat over VIA custom channel 3, live sliders, read-back + save-to-flash. Codec tested offline (`npm run test:lighting`). Not yet exercised on hardware.                                                                                                               |
+| Profiles (`src/profiles.js`)                                           | ✅ **Profiles** tab: snapshot the full keymap (all layers) + lighting to portable JSON, re-apply in one click, import/export. Capture/apply tested offline (`npm run test:profiles`).                                                                                                                                       |
+| Kanata config generator (`src/kanata.js`)                              | ✅ **Kanata** tab: generate a `.kbd` from the physical layout + current keymap (HID → Kanata names, aligned `defsrc`/`deflayer base` + scaffold), edit, and save. Detects the `kanata` binary + `/dev/uinput` access. Generator tested offline (`npm run test:kanata`). Running kanata (process management) is a follow-up. |
+| Packaging (AppImage / Snap / Flatpak)                                  | ✅ electron-builder config + CI release workflow. AppImage build verified; Snap/Flatpak via CI.                                                                                                                                                                                                                             |
+| Live game stats on the screen (Dota 2 · CS2)                           | ✅ pipeline built + offline-verified (GSI listen → parse → render → codec frame) for both games via a shared GSI server. Device streaming not yet run on hardware. `npm run game -- --game cs2`.                                                                                                                            |
+| Now playing widget (Steam / Lutris logo)                               | ✅ detects the running game and shows its **logo** (`src/providers/nowplaying.js`); Steam via `/proc` + `registry.vdf` + local library-cache art, Lutris best-effort. All local, no web API. Parsers tested offline (`npm run test:nowplaying`).                                                                            |
+| Screen widgets (clock, system monitor, now-playing, rotation)          | ✅ GUI tab + `npm run widgets`; live previews, start/stop/rotate. Streams host data to the panel. Device streaming not yet run on hardware.                                                                                                                                                                                 |
+| Styling: hand-rolled CSS for now; Tailwind build step                  | ⬜ not wired (CSS in `renderer/style.css`)                                                                                                                                                                                                                                                                                  |
+| udev rule (`linux/92-zuoya-via.rules`)                                 | ⚠️ installed to `/etc/udev/rules.d/`, but its `uaccess` ACL was not applied on the test machine. The screen node was opened with `chgrp wheel` + `chmod 0660` instead.                                                                                                                                                      |
 
 ## What's here
 
@@ -96,6 +96,7 @@ npm start        # launches the Electron window
 ```
 
 Seven tabs:
+
 - **Device & Screen** — **Detect** (lists the hidraw interfaces by usage page) and a **Screen**
   uploader: drag an image onto the card (or **Choose image…**), see a 180×180 preview of exactly
   what the panel will show (updates live with the **Fit** toggle: cover/crop or contain/letterbox),
@@ -225,17 +226,17 @@ npm run dist        # AppImage
 npm run dist:all    # AppImage + Snap + Flatpak (needs snapcraft + flatpak-builder installed)
 ```
 
-- **v0.1.1 built successfully in CI** — AppImage (147 MB), Snap (127 MB) *and* Flatpak (108 MB) all
+- **v0.1.1 built successfully in CI** — AppImage (147 MB), Snap (127 MB) _and_ Flatpak (108 MB) all
   produced and attached to a **draft** GitHub Release (unpublished as of writing; smoke-test the
   AppImage on a clean machine before publishing).
 - **Releases via CI:** `.github/workflows/release.yml` builds AppImage (+ best-effort Snap/Flatpak)
-  on a `v*` tag and attaches them to a **draft** release — stays private until you click *Publish*.
+  on a `v*` tag and attaches them to a **draft** release — stays private until you click _Publish_.
   CI installs `libusb-1.0-0-dev` + `libudev-dev` first, which node-hid's native rebuild needs.
 - **Store publishing (Snap Store / Flathub / AUR) is deferred.** Each needs your own account and,
   for Flathub, a reviewed PR; none can be done from CI alone. When you're ready, the build artifacts
   are already produced — see the roadmap's distribution notes.
 - **Gotcha:** node-gyp cannot rebuild native modules (node-hid) when the project path contains a
-  space. This repo's folder is `ZUOYA GMK104` (has a space), so `npm run dist` fails *locally*.
+  space. This repo's folder is `ZUOYA GMK104` (has a space), so `npm run dist` fails _locally_.
   CI checks out to a space-free path, so it's unaffected; to build locally, copy `gui/` (plus the
   VIA JSON) to a path with no spaces first.
 
@@ -254,7 +255,7 @@ VIA keyboards (usage page `0xFF60`) can often be driven with no code change. To 
    **screen** tool additionally needs a `0xFF1C` interface that speaks the GMK104 upload protocol,
    which has to be confirmed per board (that's what the dump is for).
 
-> **Note:** the registry + diagnostics are in, but the GUI does not yet *load* a board from the
+> **Note:** the registry + diagnostics are in, but the GUI does not yet _load_ a board from the
 > registry — it still reads the GMK104 layout at startup. Making layout loading registry-driven is
 > the top "Next" item below; until then, adding a board to the registry doesn't fully wire it into
 > the editor.
@@ -277,7 +278,7 @@ VIA keyboards (usage page `0xFF60`) can often be driven with no code change. To 
    ones with no definition yet. This is what makes the app usable by people with other keyboards.
 2. **Verify a remap survives a replug** (persists to flash, not just RAM) and that there's no VIA
    commit/save step. Keymap write is otherwise hardware-verified. Use `npm run write-key`.
-3. ✅ *Done:* screen uploader UX (drag-and-drop + 180×180 live preview + push). Possible follow-ups:
+3. ✅ _Done:_ screen uploader UX (drag-and-drop + 180×180 live preview + push). Possible follow-ups:
    paste-from-clipboard, recent images, and an in-app preview for the live widgets.
 4. Swap the hand-rolled `renderer/style.css` for a real Tailwind build step (declared stack).
 5. Make udev access work without manual permission changes (the rule is installed; the ACL needs investigating).

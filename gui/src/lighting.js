@@ -10,8 +10,8 @@
 //
 // This is exactly what usevia.app's lighting menu drives. Nothing here is
 // per-key or ARGB — the firmware does not expose those over VIA.
-import { openInterface, USAGE } from './device.js';
-import { transact } from './via.js';
+import { openInterface, USAGE } from "./device.js";
+import { transact } from "./via.js";
 
 // VIA custom-lighting command ids.
 const CUSTOM_SET_VALUE = 0x07;
@@ -54,9 +54,18 @@ export function getLighting(dev) {
 // are left untouched. Values are clamped to 0-255. Returns the fields written.
 export function setLighting(dev, patch = {}) {
   const written = [];
-  if (patch.brightness != null) { setValue(dev, LIGHT_VALUE.brightness, [clampByte(patch.brightness)]); written.push('brightness'); }
-  if (patch.effect != null) { setValue(dev, LIGHT_VALUE.effect, [clampByte(patch.effect)]); written.push('effect'); }
-  if (patch.speed != null) { setValue(dev, LIGHT_VALUE.speed, [clampByte(patch.speed)]); written.push('speed'); }
+  if (patch.brightness != null) {
+    setValue(dev, LIGHT_VALUE.brightness, [clampByte(patch.brightness)]);
+    written.push("brightness");
+  }
+  if (patch.effect != null) {
+    setValue(dev, LIGHT_VALUE.effect, [clampByte(patch.effect)]);
+    written.push("effect");
+  }
+  if (patch.speed != null) {
+    setValue(dev, LIGHT_VALUE.speed, [clampByte(patch.speed)]);
+    written.push("speed");
+  }
   if (patch.hue != null || patch.sat != null) {
     // Color is a single 2-byte value; read the current pair to fill any gap.
     let { hue, sat } = patch;
@@ -66,7 +75,7 @@ export function setLighting(dev, patch = {}) {
       sat = sat ?? curSat;
     }
     setValue(dev, LIGHT_VALUE.color, [clampByte(hue), clampByte(sat)]);
-    written.push('color');
+    written.push("color");
   }
   return written;
 }

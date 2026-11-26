@@ -1,10 +1,10 @@
 // Decode an image file to the 180x180 RGB888 buffer the screen codec expects.
 // Pure-ish: file in, raw pixels out. No device I/O. Uses sharp for format + resize.
-import sharp from 'sharp';
-import { SCREEN_SIZE } from './screen.js';
+import sharp from "sharp";
+import { SCREEN_SIZE } from "./screen.js";
 
 // fit: 'cover' fills the square and crops overflow; 'contain' letterboxes (no crop).
-export async function loadImage(path, { fit = 'cover', background = '#000000' } = {}) {
+export async function loadImage(path, { fit = "cover", background = "#000000" } = {}) {
   const { data, info } = await sharp(path)
     .resize(SCREEN_SIZE, SCREEN_SIZE, { fit, background })
     .flatten({ background }) // drop alpha onto a solid background (screen has no transparency)
@@ -24,11 +24,11 @@ export async function loadImage(path, { fit = 'cover', background = '#000000' } 
 
 // Render the exact 180x180 the screen would show, as a PNG data URL for preview.
 // Same resize/flatten as loadImage, so preview === what gets pushed.
-export async function previewDataUrl(path, { fit = 'cover', background = '#000000' } = {}) {
+export async function previewDataUrl(path, { fit = "cover", background = "#000000" } = {}) {
   const png = await sharp(path)
     .resize(SCREEN_SIZE, SCREEN_SIZE, { fit, background })
     .flatten({ background })
     .png()
     .toBuffer();
-  return `data:image/png;base64,${png.toString('base64')}`;
+  return `data:image/png;base64,${png.toString("base64")}`;
 }

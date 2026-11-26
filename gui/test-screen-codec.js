@@ -1,18 +1,22 @@
 // Offline check of the screen codec against the captured Windows-tool upload (no keyboard needed).
 // Run:  node --test test-screen-codec.js
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { PIXEL_BYTES, SCREEN_SIZE, imageToReports, buildFramebuffer, withChecksum } from './src/screen.js';
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import {
+  PIXEL_BYTES,
+  SCREEN_SIZE,
+  imageToReports,
+  buildFramebuffer,
+  withChecksum,
+} from "./src/screen.js";
 
-const CAPTURE = fileURLToPath(
-  new URL('../screen-re/capture/out_reports_hex.txt', import.meta.url),
-);
-const reference = readFileSync(CAPTURE, 'utf8')
+const CAPTURE = fileURLToPath(new URL("../screen-re/capture/out_reports_hex.txt", import.meta.url));
+const reference = readFileSync(CAPTURE, "utf8")
   .trim()
-  .split('\n')
-  .map((line) => Buffer.from(line.split('\t')[1].trim(), 'hex'));
+  .split("\n")
+  .map((line) => Buffer.from(line.split("\t")[1].trim(), "hex"));
 
 function solid(r, g, b) {
   const rgb = Buffer.alloc(SCREEN_SIZE * SCREEN_SIZE * 3);
@@ -22,7 +26,7 @@ function solid(r, g, b) {
 
 const pixelOffset = (report) => report[5] | (report[6] << 8) | (report[7] << 16);
 
-test('solid red matches the captured upload byte-for-byte in the displayed area', () => {
+test("solid red matches the captured upload byte-for-byte in the displayed area", () => {
   const ours = imageToReports(solid(255, 0, 0));
   assert.equal(ours.length, reference.length);
 
@@ -49,14 +53,14 @@ test('solid red matches the captured upload byte-for-byte in the displayed area'
   });
 });
 
-test('every report is 64 bytes with a valid checksum', () => {
+test("every report is 64 bytes with a valid checksum", () => {
   for (const report of imageToReports(solid(12, 34, 56))) {
     assert.equal(report.length, 64);
     assert.deepEqual(withChecksum(Buffer.from(report)), report);
   }
 });
 
-test('RGB565 is encoded big-endian for primary and extreme colours', () => {
+test("RGB565 is encoded big-endian for primary and extreme colours", () => {
   const cases = [
     [[255, 0, 0], 0xf800],
     [[0, 255, 0], 0x07e0],
@@ -71,6 +75,6 @@ test('RGB565 is encoded big-endian for primary and extreme colours', () => {
   }
 });
 
-test('rejects an image that is not 180x180 RGB888', () => {
+test("rejects an image that is not 180x180 RGB888", () => {
   assert.throws(() => buildFramebuffer(Buffer.alloc(10)), /expected/);
 });
