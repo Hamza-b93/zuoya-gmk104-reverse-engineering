@@ -126,6 +126,10 @@ Seven tabs:
 - **Reset keymap to baseline** — the VIA JSON has no default keycodes, so the reset target is a
   baseline you save with **Save as baseline** from a known-good keymap (`src/keymap-baseline.js`).
   Reset asks for confirmation, writes all layers, and reads them back to check.
+- **Load keyboard…** — load any VIA definition JSON (`src/board.js`). It is saved to userData and
+  used on the next start, and it sets the VID/PID the app matches and the keymap layout. Only the
+  keymap editor works for these boards. Screen, OTA, lighting, and widgets are GMK-only and hidden.
+  **Use GMK104** returns to the bundled definition.
 - **Screen widgets** — live content for the panel: a clock, a system monitor (CPU/RAM/temp/uptime),
   and a rotate-all mode. Each tile shows a live preview; **Start** streams it to the screen until you
   **Stop**. Same widgets are available headless via `npm run widgets`.

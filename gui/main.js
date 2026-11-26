@@ -9,7 +9,8 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 const execFileP = promisify(execFile);
 
-import { describe, summarizeConnection } from "./src/device.js";
+import { describe, summarizeConnection, setTarget } from "./src/device.js";
+import { GMK_BOARD, parseViaBoard, describeBoard } from "./src/board.js";
 import {
   withVia,
   getProtocolVersion,
@@ -59,13 +60,24 @@ function viaDefPath() {
   throw new Error("ZUOYA-GMK104-USB.json not found (dev root or packaged resources)");
 }
 
-// Parse the VIA definition once; it never changes at runtime.
-let layoutCache;
+// The keyboard the app drives: the GMK104 by default, or a loaded VIA board.
+let activeBoard = GMK_BOARD;
+const boardFile = () => join(app.getPath("userData"), "active-board.json");
+
+function applyBoard(board) {
+  activeBoard = board;
+  setTarget(board);
+  gmkLayoutCache = undefined;
+}
+
+// Parse the bundled GMK definition once; it never changes at runtime.
+let gmkLayoutCache;
 function getLayout() {
-  if (!layoutCache) {
-    layoutCache = buildLayout(JSON.parse(readFileSync(viaDefPath(), "utf8")));
+  if (activeBoard.layout) return activeBoard.layout;
+  if (!gmkLayoutCache) {
+    gmkLayoutCache = buildLayout(JSON.parse(readFileSync(viaDefPath(), "utf8")));
   }
-  return layoutCache;
+  return gmkLayoutCache;
 }
 
 function createWindow() {
@@ -100,6 +112,38 @@ function handle(channel, fn) {
 // --- Device discovery ---
 handle("device:list", () => describe());
 handle("device:status", () => summarizeConnection(describe()));
+
+// --- Active keyboard (GMK104 or a loaded VIA definition) ---
+handle("board:status", () => describeBoard(activeBoard));
+handle("board:load", async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: "Load a VIA keyboard definition",
+    properties: ["openFile"],
+    filters: [{ name: "VIA definition", extensions: ["json"] }],
+  });
+  if (canceled || filePaths.length === 0) return { canceled: true };
+  const def = JSON.parse(await readFile(filePaths[0], "utf8"));
+  const board = parseViaBoard(def);
+  await mkdir(app.getPath("userData"), { recursive: true });
+  await writeFile(boardFile(), JSON.stringify(def, null, 2));
+  applyBoard(board);
+  return { canceled: false, board: describeBoard(board) };
+});
+handle("board:reset", async () => {
+  await unlink(boardFile()).catch((err) => {
+    if (err.code !== "ENOENT") throw err;
+  });
+  applyBoard(GMK_BOARD);
+  return describeBoard(GMK_BOARD);
+});
+
+async function loadSavedBoard() {
+  try {
+    applyBoard(parseViaBoard(JSON.parse(await readFile(boardFile(), "utf8"))));
+  } catch (err) {
+    if (err.code !== "ENOENT") console.error(`Saved keyboard definition ignored: ${err.message}`);
+  }
+}
 
 // --- VIA handshake + top-row keymap read ---
 handle("via:handshake", () =>
@@ -500,7 +544,8 @@ handle("widgets:status", () => widgetRunner.status);
 handle("widgets:start", ({ id }) => widgetRunner.start(id));
 handle("widgets:stop", () => widgetRunner.stop());
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await loadSavedBoard();
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

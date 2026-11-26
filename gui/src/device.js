@@ -13,9 +13,22 @@ export const USAGE = {
   OTA: 0xffef, // firmware OTA           (interface 2)
 };
 
-// Return all GMK104 HID interfaces visible to the OS.
+// The VID/PIDs we match. Defaults to the GMK104; a loaded VIA board replaces it.
+let target = { vendorId: VENDOR_ID, productIds: PRODUCT_IDS };
+
+export function setTarget({ vendorId, productIds }) {
+  target = { vendorId, productIds: [...productIds] };
+}
+
+export function getTarget() {
+  return { vendorId: target.vendorId, productIds: [...target.productIds] };
+}
+
+// Return all HID interfaces of the active keyboard visible to the OS.
 export function listInterfaces() {
-  return HID.devices().filter((d) => d.vendorId === VENDOR_ID && PRODUCT_IDS.includes(d.productId));
+  return HID.devices().filter(
+    (d) => d.vendorId === target.vendorId && target.productIds.includes(d.productId)
+  );
 }
 
 // Find the device-info entry for a given usage page (VIA / SCREEN / OTA).

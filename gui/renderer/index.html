@@ -21,9 +21,9 @@
       <button class="tab" data-view="keymap">Keymap</button>
       <button class="tab" data-view="macros">Macros</button>
       <button class="tab" data-view="kanata">Kanata</button>
-      <button class="tab" data-view="lighting">Lighting</button>
+      <button class="tab" data-view="lighting" data-gmk-only>Lighting</button>
       <button class="tab" data-view="profiles">Profiles</button>
-      <button class="tab" data-view="widgets">Screen widgets</button>
+      <button class="tab" data-view="widgets" data-gmk-only>Screen widgets</button>
     </nav>
 
     <main>
@@ -33,12 +33,15 @@
           <div class="card-head">
             <h2>Device</h2>
             <button id="btn-detect">Detect</button>
+            <button id="btn-board-load" class="ghost">Load keyboard…</button>
+            <button id="btn-board-reset" class="ghost">Use GMK104</button>
           </div>
           <div id="device-status" class="status">Not detected yet.</div>
           <ul id="device-list" class="list"></ul>
+          <div id="board-status" class="status">Keyboard: ZUOYA GMK104</div>
         </section>
 
-        <section class="card">
+        <section class="card" data-gmk-only>
           <div class="card-head">
             <h2>Screen</h2>
             <div class="controls">

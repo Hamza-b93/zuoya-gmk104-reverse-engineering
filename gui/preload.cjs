@@ -5,6 +5,9 @@ const { contextBridge, ipcRenderer, webUtils } = require("electron");
 contextBridge.exposeInMainWorld("zuoya", {
   listDevices: () => ipcRenderer.invoke("device:list"),
   deviceStatus: () => ipcRenderer.invoke("device:status"),
+  boardStatus: () => ipcRenderer.invoke("board:status"),
+  boardLoad: () => ipcRenderer.invoke("board:load"),
+  boardReset: () => ipcRenderer.invoke("board:reset"),
   viaHandshake: () => ipcRenderer.invoke("via:handshake"),
   // Screen: pick → preview → push
   pickFile: () => ipcRenderer.invoke("screen:pickFile"),

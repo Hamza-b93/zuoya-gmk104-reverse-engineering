@@ -90,6 +90,49 @@ async function pollConnection() {
 pollConnection();
 setInterval(pollConnection, 2000);
 
+// ---------- Active keyboard (GMK104 or a loaded VIA definition) ----------
+// A loaded VIA board is keymap-only, so GMK-only views and controls are hidden.
+let boardId = null;
+
+function showBoard(board) {
+  const changed = board.id !== boardId;
+  boardId = board.id;
+  setStatus(
+    $("board-status"),
+    `Keyboard: ${board.name}${board.gmk ? "" : " · keymap only (screen, lighting, widgets off)"}`
+  );
+  document.querySelectorAll("[data-gmk-only]").forEach((el) => {
+    el.style.display = board.gmk ? "" : "none";
+  });
+  if (!board.gmk && document.querySelector(".tab.active")?.hasAttribute("data-gmk-only")) {
+    document.querySelector('.tab[data-view="device"]').click();
+  }
+  if (changed) {
+    state.layout = null; // the keymap layout comes from the new definition
+    if (document.querySelector(".tab.active")?.dataset.view === "keymap") ensureLayout();
+  }
+}
+
+$("btn-board-load").addEventListener("click", () =>
+  withBusy($("btn-board-load"), async () => {
+    const res = await window.zuoya.boardLoad();
+    if (!res.ok) return setStatus($("board-status"), res.error, "err");
+    if (!res.data.canceled) showBoard(res.data.board);
+  })
+);
+
+$("btn-board-reset").addEventListener("click", () =>
+  withBusy($("btn-board-reset"), async () => {
+    const res = await window.zuoya.boardReset();
+    if (!res.ok) return setStatus($("board-status"), res.error, "err");
+    showBoard(res.data);
+  })
+);
+
+window.zuoya.boardStatus().then((res) => {
+  if (res.ok) showBoard(res.data);
+});
+
 // ---------- Screen upload (pick/drop → preview → push) ----------
 const screen = { path: null, name: "" };
 

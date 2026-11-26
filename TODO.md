@@ -106,7 +106,7 @@ Related:
       now and nothing visual in the docs.
 
 ## Hardware breadth (A5)
-- [ ] **User-supplied VIA JSON loader** — drop any VIA definition so other boards get
+- [x] **User-supplied VIA JSON loader** — drop any VIA definition so other boards get
       the keymap editor without a code change (generalizes past the bundled GMK104 JSON).
 
 ## Hardware-gated (needs the keyboard plugged in)
