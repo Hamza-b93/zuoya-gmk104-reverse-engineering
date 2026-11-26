@@ -16,7 +16,7 @@
     "doctor": "node doctor.js",
     "game": "node game-screen.js",
     "widgets": "node screen-widgets.js",
-    "test": "node --test test-screen-codec.js test-image.js test-layout.js test-game.js test-widgets.js test-lighting.js test-profiles.js test-macros.js test-cs2.js test-nowplaying.js test-kanata.js test-permissions.js test-device.js",
+    "test": "node --test test-screen-codec.js test-image.js test-layout.js test-game.js test-widgets.js test-lighting.js test-profiles.js test-macros.js test-cs2.js test-nowplaying.js test-kanata.js test-permissions.js test-device.js test-backup.js",
     "test:screen": "node --test test-screen-codec.js",
     "test:image": "node --test test-image.js",
     "test:layout": "node --test test-layout.js",

@@ -4,7 +4,7 @@ import { app, BrowserWindow, ipcMain, dialog } from "electron";
 import { fileURLToPath } from "node:url";
 import { dirname, join, basename } from "node:path";
 import { readFileSync, accessSync, constants as fsConstants } from "node:fs";
-import { mkdir, readdir, readFile, writeFile, unlink, copyFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile, unlink, copyFile, access } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 const execFileP = promisify(execFile);
@@ -29,6 +29,7 @@ import { getLighting, setLighting, saveLighting, withLighting } from "./src/ligh
 import { generateKanataConfig } from "./src/kanata.js";
 import { KanataRunner } from "./src/kanata-runner.js";
 import { captureProfile, applyProfile, slugify } from "./src/profiles.js";
+import { buildBackup, parseBackup } from "./src/backup.js";
 import { keycodeName, KEYCODE_GROUPS } from "./src/keycodes.js";
 import { buildLayout, keyOffset } from "./src/layout.js";
 import { loadImage, previewDataUrl } from "./src/image.js";
@@ -313,7 +314,78 @@ handle("profiles:import", async () => {
   return { canceled: false, file, profiles: await listProfiles() };
 });
 
-// --- Kanata (host-side remapping) ---
+// Back up every saved profile plus a snapshot of the connected keyboard (if one
+// is connected, so an unconnected backup still works for the library alone).
+handle("backup:export", async () => {
+  const { canceled, filePath } = await dialog.showSaveDialog({
+    title: "Back up Keeb Control",
+    defaultPath: `keeb-control-backup-${new Date().toISOString().slice(0, 10)}.json`,
+    filters: [{ name: "Keeb Control backup", extensions: ["json"] }],
+  });
+  if (canceled || !filePath) return { canceled: true };
+
+  const dir = profilesDir();
+  await mkdir(dir, { recursive: true });
+  const profiles = [];
+  for (const { file } of await listProfiles()) {
+    try {
+      profiles.push(JSON.parse(await readFile(join(dir, file), "utf8")));
+    } catch {
+      // Skip unreadable library entries rather than failing the whole backup.
+    }
+  }
+
+  let liveIncluded = false;
+  try {
+    const { rows, cols } = getLayout();
+    const snapshot = withVia((dev) =>
+      captureProfile(dev, { rows, cols }, { name: "Device snapshot" })
+    );
+    profiles.push(snapshot);
+    liveIncluded = true;
+  } catch {
+    // Keyboard not connected: back up the library only.
+  }
+
+  const bundle = buildBackup({ profiles });
+  await writeFile(filePath, JSON.stringify(bundle, null, 2));
+  return { canceled: false, path: filePath, count: profiles.length, liveIncluded };
+});
+
+// Restore a backup into the profile library. Never writes to the keyboard;
+// use Apply on a restored profile to do that.
+handle("backup:import", async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: "Restore a Keeb Control backup",
+    properties: ["openFile"],
+    filters: [{ name: "Keeb Control backup", extensions: ["json"] }],
+  });
+  if (canceled || filePaths.length === 0) return { canceled: true };
+  const profiles = parseBackup(JSON.parse(await readFile(filePaths[0], "utf8")));
+
+  const dir = profilesDir();
+  await mkdir(dir, { recursive: true });
+  for (const profile of profiles) {
+    const file = await uniqueProfileFile(dir, profile.name);
+    await writeFile(join(dir, file), JSON.stringify(profile, null, 2));
+  }
+  return { canceled: false, restored: profiles.length, profiles: await listProfiles() };
+});
+
+// Pick a profile file name that doesn't overwrite an existing profile.
+async function uniqueProfileFile(dir, name) {
+  const base = slugify(name) || "profile";
+  let file = `${base}.json`;
+  for (let n = 2; ; n++) {
+    try {
+      await access(join(dir, file));
+      file = `${base}-${n}.json`;
+    } catch {
+      return file;
+    }
+  }
+}
+
 // Generate a .kbd config from the physical layout + the current layer-0 keymap.
 handle("kanata:generate", () => {
   const { rows, cols, keys, name } = getLayout();

@@ -37,6 +37,8 @@ contextBridge.exposeInMainWorld("zuoya", {
   profilesDelete: (file) => ipcRenderer.invoke("profiles:delete", { file }),
   profilesExport: (file) => ipcRenderer.invoke("profiles:export", { file }),
   profilesImport: () => ipcRenderer.invoke("profiles:import"),
+  backupExport: () => ipcRenderer.invoke("backup:export"),
+  backupImport: () => ipcRenderer.invoke("backup:import"),
   // Live screen widgets
   widgetsList: () => ipcRenderer.invoke("widgets:list"),
   widgetsPreview: (id) => ipcRenderer.invoke("widgets:preview", { id }),

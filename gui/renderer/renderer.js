@@ -915,6 +915,37 @@ $("btn-profile-save").addEventListener("click", () =>
   })
 );
 
+$("btn-backup-export").addEventListener("click", () =>
+  withBusy($("btn-backup-export"), async () => {
+    setStatus($("profile-status"), "Building backup…");
+    const res = await window.zuoya.backupExport();
+    if (!res.ok) return setStatus($("profile-status"), res.error, "err");
+    if (res.data.canceled) return setStatus($("profile-status"), "Backup cancelled.");
+    const live = res.data.liveIncluded
+      ? "including a snapshot of the keyboard"
+      : "library only (keyboard not connected)";
+    setStatus(
+      $("profile-status"),
+      `Backed up ${res.data.count} profiles, ${live}, to ${res.data.path}.`,
+      "ok"
+    );
+  })
+);
+
+$("btn-backup-restore").addEventListener("click", () =>
+  withBusy($("btn-backup-restore"), async () => {
+    const res = await window.zuoya.backupImport();
+    if (!res.ok) return setStatus($("profile-status"), res.error, "err");
+    if (res.data.canceled) return setStatus($("profile-status"), "Restore cancelled.");
+    renderProfiles(res.data.profiles);
+    setStatus(
+      $("profile-status"),
+      `Restored ${res.data.restored} profiles into the library. Nothing was written to the keyboard.`,
+      "ok"
+    );
+  })
+);
+
 async function applyProfile(btn, p) {
   await withBusy(btn, async () => {
     setStatus($("profile-status"), `Writing “${p.name}” to the keyboard…`);

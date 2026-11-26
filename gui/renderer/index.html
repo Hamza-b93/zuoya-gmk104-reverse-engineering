@@ -267,11 +267,16 @@
         <section class="card">
           <div class="card-head">
             <h2>Profiles</h2>
-            <button id="btn-profile-import" class="ghost">Import…</button>
+            <div class="controls">
+              <button id="btn-backup-restore" class="ghost">Restore backup…</button>
+              <button id="btn-backup-export" class="ghost">Back up all…</button>
+              <button id="btn-profile-import" class="ghost">Import…</button>
+            </div>
           </div>
           <div id="profile-status" class="status">
             A profile saves the whole keymap (all layers) plus RGB lighting, so you can switch
-            setups in one click.
+            setups in one click. Backups bundle every profile and a snapshot of the keyboard;
+            restoring adds profiles to this list and never writes to the keyboard.
           </div>
           <div class="raw-row">
             <label

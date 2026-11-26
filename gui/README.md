@@ -120,6 +120,9 @@ Seven tabs:
   `npm run set-light`.
 - **Profiles** — snapshot the whole keymap (every layer) plus lighting into a named profile, then
   **Apply** it in one click to switch setups. Import/export profiles as portable JSON.
+- **Backup / restore** — **Back up all** writes every saved profile plus a snapshot of the connected
+  keyboard to one JSON file (`src/backup.js`). **Restore backup** adds those profiles to the library
+  and never writes to the keyboard; use **Apply** to do that.
 - **Screen widgets** — live content for the panel: a clock, a system monitor (CPU/RAM/temp/uptime),
   and a rotate-all mode. Each tile shows a live preview; **Start** streams it to the screen until you
   **Stop**. Same widgets are available headless via `npm run widgets`.
