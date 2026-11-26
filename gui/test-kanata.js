@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { hidToKanata, generateKanataConfig } from "./src/kanata.js";
+import { KanataRunner } from "./src/kanata-runner.js";
 
 test("hidToKanata maps the common key groups", () => {
   assert.equal(hidToKanata(0x04), "a");
@@ -64,4 +65,50 @@ test("deduplicates a repeated physical key (e.g. the RC(7,13) clash)", () => {
   assert.equal(mapped, 1);
   assert.equal(skipped.length, 1);
   assert.match(skipped[0].reason, /duplicate esc/);
+});
+
+// --- Runner: process start/stop + log polling, using node as a stand-in binary ---
+const waitFor = async (cond, ms = 5000) => {
+  const end = Date.now() + ms;
+  while (!cond()) {
+    if (Date.now() > end) throw new Error("timed out");
+    await new Promise((r) => setTimeout(r, 20));
+  }
+};
+
+test("KanataRunner logs stdout and stderr, records exit, and reads incrementally", async () => {
+  const runner = new KanataRunner();
+  const script = "console.log('hello'); console.error('warn'); process.exit(3);";
+  runner.start("ignored.kbd", { bin: process.execPath, args: ["-e", script] });
+  await waitFor(() => runner.status.exit !== null);
+  const all = runner.read(0);
+  const texts = all.lines.map((l) => l.text);
+  assert.ok(texts.includes("hello"));
+  assert.ok(texts.includes("warn"));
+  assert.equal(runner.status.running, false);
+  assert.deepEqual(runner.status.exit, { code: 3, signal: null });
+  assert.deepEqual(runner.read(all.seq).lines, []);
+});
+
+test("KanataRunner refuses a second start and stop kills the child", async () => {
+  const runner = new KanataRunner();
+  const sleeper = "setInterval(() => {}, 1000);";
+  runner.start("ignored.kbd", { bin: process.execPath, args: ["-e", sleeper] });
+  assert.equal(runner.status.running, true);
+  assert.throws(
+    () => runner.start("ignored.kbd", { bin: process.execPath, args: ["-e", sleeper] }),
+    /already running/
+  );
+  runner.stop();
+  await waitFor(() => runner.status.exit !== null);
+  assert.equal(runner.status.running, false);
+  assert.equal(runner.status.exit.signal, "SIGTERM");
+});
+
+test("KanataRunner reports a missing binary instead of crashing", async () => {
+  const runner = new KanataRunner();
+  runner.start("ignored.kbd", { bin: "definitely-not-a-real-kanata-binary" });
+  await waitFor(() => runner.status.exit !== null);
+  assert.equal(runner.status.running, false);
+  assert.match(runner.status.exit.error, /ENOENT/);
 });

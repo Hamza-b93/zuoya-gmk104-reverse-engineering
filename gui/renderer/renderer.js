@@ -573,7 +573,7 @@ $("btn-macro-reset").addEventListener("click", () =>
 );
 
 // ---------- Kanata ----------
-const kanata = { loaded: false };
+const kanata = { loaded: false, seq: 0, last: null };
 
 async function detectKanata() {
   const res = await window.zuoya.kanataDetect();
@@ -592,6 +592,36 @@ async function ensureKanata() {
   if (kanata.loaded) return;
   kanata.loaded = true;
   detectKanata();
+  pollKanata();
+  setInterval(pollKanata, 1000);
+}
+
+// Update Start/Stop enablement and the run-state label from the runner status.
+function renderKanataRun(st = kanata.last ?? {}) {
+  kanata.last = st;
+  const running = !!st.running;
+  const hasConfig = $("kanata-config").value.trim().length > 0;
+  let label = "Not running";
+  if (running) label = `Running (pid ${st.pid})`;
+  else if (st.exit?.error) label = `Failed to start: ${st.exit.error}`;
+  else if (st.exit) label = `Stopped (exit code ${st.exit.code ?? "none"})`;
+  $("kanata-run-state").textContent = label;
+  $("btn-kanata-start").disabled = running || !hasConfig;
+  $("btn-kanata-stop").disabled = !running;
+}
+
+async function pollKanata() {
+  const res = await window.zuoya.kanataLogs(kanata.seq);
+  if (!res.ok) return;
+  const d = res.data;
+  if (d.lines.length) {
+    const log = $("kanata-log");
+    const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+    log.textContent += d.lines.map((l) => l.text).join("\n") + "\n";
+    if (atBottom) log.scrollTop = log.scrollHeight;
+  }
+  kanata.seq = d.seq;
+  renderKanataRun(d);
 }
 
 $("btn-kanata-detect").addEventListener("click", () =>
@@ -604,6 +634,7 @@ $("btn-kanata-generate").addEventListener("click", () =>
     if (!res.ok) return setStatus($("kanata-status"), res.error, "err");
     $("kanata-config").value = res.data.config;
     $("btn-kanata-save").disabled = false;
+    renderKanataRun();
     const skipped = res.data.skipped.length
       ? ` (${res.data.skipped.length} key(s) passed through unmanaged)`
       : "";
@@ -612,6 +643,27 @@ $("btn-kanata-generate").addEventListener("click", () =>
       `Generated a config for ${res.data.mapped} keys${skipped}. Edit it, then Save.`,
       "ok"
     );
+  })
+);
+
+$("kanata-config").addEventListener("input", () => renderKanataRun());
+
+$("btn-kanata-start").addEventListener("click", () =>
+  withBusy($("btn-kanata-start"), async () => {
+    const res = await window.zuoya.kanataStart($("kanata-config").value);
+    if (!res.ok) return setStatus($("kanata-status"), res.error, "err");
+    $("kanata-log").textContent = "";
+    kanata.seq = res.data.seq;
+    renderKanataRun(res.data);
+    setStatus($("kanata-status"), "Kanata started. Stop it here or from the terminal.", "ok");
+  })
+);
+
+$("btn-kanata-stop").addEventListener("click", () =>
+  withBusy($("btn-kanata-stop"), async () => {
+    const res = await window.zuoya.kanataStop();
+    if (!res.ok) return setStatus($("kanata-status"), res.error, "err");
+    renderKanataRun(res.data);
   })
 );
 

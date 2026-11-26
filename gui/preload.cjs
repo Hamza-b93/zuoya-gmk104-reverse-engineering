@@ -22,6 +22,9 @@ contextBridge.exposeInMainWorld("zuoya", {
   kanataGenerate: () => ipcRenderer.invoke("kanata:generate"),
   kanataDetect: () => ipcRenderer.invoke("kanata:detect"),
   kanataSave: (config) => ipcRenderer.invoke("kanata:save", { config }),
+  kanataStart: (config) => ipcRenderer.invoke("kanata:start", { config }),
+  kanataStop: () => ipcRenderer.invoke("kanata:stop"),
+  kanataLogs: (since) => ipcRenderer.invoke("kanata:logs", { since }),
   // RGB lighting (global effect/brightness/speed/color)
   lightingRead: () => ipcRenderer.invoke("lighting:read"),
   lightingSet: (patch) => ipcRenderer.invoke("lighting:set", patch),

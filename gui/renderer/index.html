@@ -181,6 +181,14 @@
             <button id="btn-kanata-save" disabled>Save .kbd…</button>
             <span class="muted">Then run it yourself: <code>kanata --cfg your-file.kbd</code></span>
           </div>
+          <div class="kanata-run">
+            <div class="kanata-actions">
+              <button id="btn-kanata-start" disabled>Start</button>
+              <button id="btn-kanata-stop" class="ghost" disabled>Stop</button>
+              <span id="kanata-run-state" class="muted">Not running</span>
+            </div>
+            <pre id="kanata-log" class="kanata-log" aria-live="polite"></pre>
+          </div>
         </section>
       </div>
 

@@ -27,6 +27,7 @@ import {
 import { decodeMacros, encodeMacros, macrosByteLength } from "./src/macros.js";
 import { getLighting, setLighting, saveLighting, withLighting } from "./src/lighting.js";
 import { generateKanataConfig } from "./src/kanata.js";
+import { KanataRunner } from "./src/kanata-runner.js";
 import { captureProfile, applyProfile, slugify } from "./src/profiles.js";
 import { keycodeName, KEYCODE_GROUPS } from "./src/keycodes.js";
 import { buildLayout, keyOffset } from "./src/layout.js";
@@ -359,6 +360,20 @@ handle("kanata:save", async ({ config }) => {
   return { canceled: false, path: filePath };
 });
 
+// Run kanata on the config in the editor. The config is written to the app's
+// data folder first, so no file dialog is needed.
+const kanataRunner = new KanataRunner();
+handle("kanata:start", async ({ config }) => {
+  if (!config?.trim()) throw new Error("Nothing to run — generate a config first.");
+  const dir = join(app.getPath("userData"), "kanata");
+  await mkdir(dir, { recursive: true });
+  const cfgPath = join(dir, "current.kbd");
+  await writeFile(cfgPath, config);
+  return kanataRunner.start(cfgPath);
+});
+handle("kanata:stop", () => kanataRunner.stop());
+handle("kanata:logs", ({ since } = {}) => kanataRunner.read(since ?? 0));
+
 // --- Screen widgets (live content) ---
 const widgetRunner = new WidgetRunner();
 handle("widgets:list", () => listWidgets());
@@ -374,7 +389,10 @@ app.whenReady().then(() => {
   });
 });
 
-app.on("before-quit", () => widgetRunner.stop());
+app.on("before-quit", () => {
+  widgetRunner.stop();
+  kanataRunner.stop();
+});
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

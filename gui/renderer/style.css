@@ -404,6 +404,23 @@ button:disabled {
   gap: 12px;
   margin-top: 12px;
 }
+.kanata-run {
+  margin-top: 14px;
+}
+.kanata-log {
+  height: 180px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
 
 /* ---------- lighting ---------- */
 .light-grid {
