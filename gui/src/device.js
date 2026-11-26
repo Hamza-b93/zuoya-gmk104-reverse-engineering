@@ -1,6 +1,7 @@
 // Device discovery for the ZUOYA GMK104 over hidraw.
 // Matches the keyboard by VID and picks interfaces by HID usage page.
 import HID from "node-hid";
+import { describeOpenFailure } from "./permissions.js";
 
 export const VENDOR_ID = 0x320f;
 export const PRODUCT_IDS = [0x5055 /* wired */, 0x5088 /* 2.4G */];
@@ -36,7 +37,11 @@ export function openInterface(usagePage) {
           : `No GMK104 interfaces seen at all — is it plugged in (wired mode) and readable?`)
     );
   }
-  return new HID.HID(info.path);
+  try {
+    return new HID.HID(info.path);
+  } catch (err) {
+    throw new Error(describeOpenFailure(info.path, err), { cause: err });
+  }
 }
 
 export function describe() {

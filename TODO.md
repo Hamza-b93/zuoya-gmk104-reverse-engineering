@@ -93,9 +93,9 @@ Related:
       `test.yml` runs lint, format check and tests on push/PR.
 - [x] **ESLint + Prettier** — config in `gui/eslint.config.js` and `gui/.prettierrc.json`;
       `npm run lint` / `npm run format:check`.
-- [ ] **Permissions doctor / udev installer** — the shipped `uaccess` rule didn't apply
-      on the test machine (chgrp-wheel workaround). A guided fix + a clear "hidraw
-      permission denied" error path. Known issue in [gui/README.md](gui/README.md).
+- [x] **Permissions doctor / udev installer** — `npm run permissions` checks each GMK104 hidraw node
+      and prints the exact fix; the open error includes the same fix on Linux (`src/permissions.js`).
+      Known issue in [gui/README.md](gui/README.md).
 
 ## Distribution & docs (from the roadmap's deferred list)
 - [ ] **AUR `-bin` PKGBUILD** + `.SRCINFO` wrapping the release AppImage.

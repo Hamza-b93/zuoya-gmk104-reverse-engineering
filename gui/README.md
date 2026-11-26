@@ -43,7 +43,7 @@ app registry-driven so it supports boards beyond the GMK104 (see "Next" at the b
 | Now playing widget (Steam / Lutris logo)                               | ✅ detects the running game and shows its **logo** (`src/providers/nowplaying.js`); Steam via `/proc` + `registry.vdf` + local library-cache art, Lutris best-effort. All local, no web API. Parsers tested offline (`npm run test:nowplaying`).                                                                            |
 | Screen widgets (clock, system monitor, now-playing, rotation)          | ✅ GUI tab + `npm run widgets`; live previews, start/stop/rotate. Streams host data to the panel. Device streaming not yet run on hardware.                                                                                                                                                                                 |
 | Styling: hand-rolled CSS for now; Tailwind build step                  | ⬜ not wired (CSS in `renderer/style.css`)                                                                                                                                                                                                                                                                                  |
-| udev rule (`linux/92-zuoya-via.rules`)                                 | ⚠️ installed to `/etc/udev/rules.d/`, but its `uaccess` ACL was not applied on the test machine. The screen node was opened with `chgrp wheel` + `chmod 0660` instead.                                                                                                                                                      |
+| udev rule (`linux/92-zuoya-via.rules`)                                 | ⚠️ installed to `/etc/udev/rules.d/`, but its `uaccess` ACL was not applied on the test machine. The screen node was opened with `chgrp wheel` + `chmod 0660` instead. Run `npm run permissions` to check access and print the exact fix commands; the app's open error includes the same fix on Linux.                                                                                                                                                      |
 
 ## What's here
 
@@ -281,7 +281,7 @@ VIA keyboards (usage page `0xFF60`) can often be driven with no code change. To 
 3. ✅ _Done:_ screen uploader UX (drag-and-drop + 180×180 live preview + push). Possible follow-ups:
    paste-from-clipboard, recent images, and an in-app preview for the live widgets.
 4. Swap the hand-rolled `renderer/style.css` for a real Tailwind build step (declared stack).
-5. Make udev access work without manual permission changes (the rule is installed; the ACL needs investigating).
+5. Make udev access work without manual permission changes. `npm run permissions` diagnoses it and prints the fix; the `uaccess` ACL itself still needs investigating.
 6. RGB control via VIA channel 3 only (brightness, effect, speed, global color). A probe of channels 0–7 and value IDs 1–5 found no per-key channel, so per-key/ARGB editing is out of scope.
 7. GIF animation upload (first frame works today) — needs an animated capture to RE the `0x06`
    metadata for multi-frame playback.
