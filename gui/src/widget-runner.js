@@ -37,7 +37,7 @@ export class WidgetRunner {
   // Start a single widget (id) or rotation (id='rotate'). rotateMs: cycle period.
   start(id, { rotateMs = 8000 } = {}) {
     this.stop();
-    this.stream = new ScreenStream({ delayMs: 1 }).open();
+    this.stream = new ScreenStream({ delayMs: 1, delta: true }).open();
     this.rotate = id === "rotate";
     if (this.rotate) {
       const ids = listWidgets().map((w) => w.id);

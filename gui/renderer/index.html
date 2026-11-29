@@ -54,6 +54,8 @@
               </label>
               <button id="btn-pick" class="ghost">Choose image…</button>
               <button id="btn-push" disabled>Push to screen</button>
+              <button id="btn-gif-play" disabled hidden>Play GIF</button>
+              <button id="btn-gif-stop" class="ghost" disabled hidden>Stop GIF</button>
             </div>
           </div>
           <div class="screen-body">
@@ -79,6 +81,9 @@
             <h2>Keymap editor</h2>
             <div class="controls">
               <span id="layer-tabs" class="layer-tabs"></span>
+              <label class="viz-toggle"
+                ><input id="keymap-viz" type="checkbox" /> Color by type</label
+              >
               <button id="btn-keymap-read">Read from keyboard</button>
               <button id="btn-keymap-baseline" class="ghost">Save as baseline</button>
               <button id="btn-keymap-reset" class="ghost">Reset to baseline…</button>
@@ -88,6 +93,7 @@
             Read the keymap, click a key, then pick a new keycode. Writes go straight to the
             keyboard.
           </div>
+          <div id="viz-legend" class="viz-legend" hidden></div>
           <div id="keyboard" class="keyboard"></div>
           <div class="encoder">
             <span class="encoder-title">Encoder</span>
@@ -171,6 +177,7 @@
               <button class="ghost" data-add="down">Hold ↓</button>
               <button class="ghost" data-add="up">Release ↑</button>
               <button class="ghost" data-add="delay">Delay</button>
+              <button id="btn-macro-record" class="ghost">● Record keys</button>
             </div>
             <div class="macro-actions">
               <button id="btn-macro-write">Write to keyboard</button>
@@ -331,6 +338,38 @@
             hardware-verified, same as the RGB panel.
           </p>
         </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Lighting schedule</h2>
+            <div class="controls">
+              <button id="btn-sched-start">Start</button>
+              <button id="btn-sched-stop" class="ghost" disabled>Stop</button>
+            </div>
+          </div>
+          <div id="sched-status" class="status">
+            Apply a saved lighting look at set times of day (e.g. warm at night, bright by day). Set
+            the RGB controls above, then add a slot to capture them at a time.
+          </div>
+          <div class="sched-add">
+            <input id="sched-time" type="time" value="20:00" />
+            <button id="btn-sched-add">Add slot with current colors</button>
+          </div>
+          <table class="ap-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Lighting</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="sched-rows"></tbody>
+          </table>
+          <p class="muted light-note">
+            The latest past slot is active; before the day’s first slot the last one carries over
+            (overnight). Runs while the app is open.
+          </p>
+        </section>
       </div>
 
       <!-- ============ PROFILES ============ -->
@@ -364,6 +403,38 @@
           </div>
           <ul id="profile-list" class="profile-list"></ul>
         </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Auto-profile switching</h2>
+            <div class="controls">
+              <button id="btn-ap-start">Start</button>
+              <button id="btn-ap-stop" class="ghost" disabled>Stop</button>
+            </div>
+          </div>
+          <div id="ap-status" class="status">
+            Apply a profile automatically when a game starts, and switch back when it stops.
+            Detection is local (Steam / Lutris) — nothing leaves your machine.
+          </div>
+          <div class="ap-detect">
+            <span class="muted">Running now:</span> <strong id="ap-now">—</strong>
+            <button id="btn-ap-map" class="ghost" disabled>Map this game…</button>
+          </div>
+          <table class="ap-table">
+            <thead>
+              <tr>
+                <th>Game</th>
+                <th>Profile</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="ap-rows"></tbody>
+          </table>
+          <p class="muted light-note">
+            The <strong>Default</strong> row (if set) is applied whenever no mapped game is running.
+            Save your profiles above first, then map each game to one.
+          </p>
+        </section>
       </div>
 
       <!-- ============ SCREEN WIDGETS ============ -->
@@ -377,6 +448,42 @@
             Live content streamed to the 180×180 panel. Start one and leave it running.
           </div>
           <div id="widget-grid" class="widget-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Custom layout</h2>
+            <div class="controls">
+              <button id="btn-layout-save" class="ghost">Save</button>
+              <button id="btn-layout-start">Start on screen</button>
+              <button id="btn-layout-stop" class="ghost" disabled>Stop</button>
+            </div>
+          </div>
+          <div id="layout-status" class="status">
+            Design your own 180×180 screen: place text, a clock, and live meters (CPU, memory,
+            temperature, uptime). The preview updates as you edit.
+          </div>
+          <div class="layout-grid">
+            <div class="layout-editor">
+              <div class="layout-add">
+                <span class="muted">Add:</span>
+                <button class="ghost" data-add-el="text">Text</button>
+                <button class="ghost" data-add-el="time">Clock</button>
+                <button class="ghost" data-add-el="date">Date</button>
+                <button class="ghost" data-add-el="field">Value</button>
+                <button class="ghost" data-add-el="meter">Meter</button>
+              </div>
+              <div id="layout-elements" class="layout-elements"></div>
+            </div>
+            <div class="layout-preview-wrap">
+              <img id="layout-preview" class="layout-preview" alt="layout preview" />
+              <span class="muted">live preview</span>
+            </div>
+          </div>
+          <p class="muted light-note">
+            Bindings read local system stats. Saved per app; streams while the app is open (shares
+            the screen with widgets/GIF — starting one stops the others).
+          </p>
         </section>
       </div>
     </main>

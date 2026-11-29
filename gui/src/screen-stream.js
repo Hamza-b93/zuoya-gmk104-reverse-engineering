@@ -7,13 +7,18 @@
 // expect ~1-1.5 s per frame. Fine for clocks and game stats (slow-changing),
 // not for video. `delayMs` is the inter-report delay (keep it small for streaming).
 import { openInterface, USAGE } from "./device.js";
-import { buildReports, buildFramebuffer } from "./screen.js";
+import { buildReports, buildFramebuffer, buildDeltaReports } from "./screen.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class ScreenStream {
-  constructor({ delayMs = 1 } = {}) {
+  // delta:true sends only the chunks that changed vs. the previous frame after
+  // the first full frame — far fewer reports when little moves. Unverified on
+  // hardware (see buildDeltaReports); set delta:false to force full frames.
+  constructor({ delayMs = 1, delta = false } = {}) {
     this.delayMs = delayMs;
+    this.delta = delta;
+    this.prevFb = null;
     this.hid = null;
     this.busy = false;
     this.pending = null; // latest RGB888 frame waiting to go out
@@ -47,7 +52,11 @@ export class ScreenStream {
   }
 
   async #upload(rgb) {
-    const reports = buildReports(buildFramebuffer(rgb));
+    const fb = buildFramebuffer(rgb);
+    // Delta-encode against the last frame once we have one; a full frame seeds it.
+    const reports =
+      this.delta && this.prevFb ? buildDeltaReports(this.prevFb, fb) : buildReports(fb);
+    this.prevFb = fb;
     for (const report of reports) {
       if (this.closed) return;
       this.hid.write(Array.from(report));

@@ -32,12 +32,24 @@ document.querySelectorAll(".tab").forEach((tab) =>
     if (view === "lighting") {
       ensureLighting();
       ensureGameLight();
+      ensureSchedule();
     } else {
       stopLightAnim();
       stopGamePoll();
+      stopSchedPoll();
     }
-    if (view === "profiles") ensureProfiles();
-    if (view === "widgets") ensureWidgets();
+    if (view === "profiles") {
+      ensureProfiles();
+      ensureAutoProfile();
+    } else {
+      stopApPoll();
+    }
+    if (view === "widgets") {
+      ensureWidgets();
+      ensureLayoutEditor();
+    } else {
+      stopLayoutPoll();
+    }
   })
 );
 
@@ -142,21 +154,67 @@ window.zuoya.boardStatus().then((res) => {
 // ---------- Screen upload (pick/drop → preview → push) ----------
 const screen = { path: null, name: "" };
 
+const isGif = (p) => /\.gif$/i.test(p || "");
+
+function showGifControls(on) {
+  for (const id of ["btn-gif-play", "btn-gif-stop"]) {
+    $(id).hidden = !on;
+  }
+  $("btn-gif-play").disabled = !on;
+  $("btn-push").hidden = on; // a GIF streams; it isn't flashed as a still
+}
+
 async function loadPreview(path, name) {
   screen.path = path;
   screen.name = name || path.split(/[\\/]/).pop();
+  const img = $("preview");
+  if (isGif(path)) {
+    // Native animated preview: the browser plays the GIF itself.
+    const res = await window.zuoya.gifDataUrl(path);
+    if (!res.ok) return setStatus($("screen-status"), res.error, "err");
+    img.src = res.data.dataUrl;
+    img.hidden = false;
+    $("preview-placeholder").hidden = true;
+    showGifControls(true);
+    setStatus($("screen-status"), `Ready: ${screen.name} — press “Play GIF” to stream it.`);
+    return;
+  }
+  showGifControls(false);
   const res = await window.zuoya.screenPreview({ path, fit: $("fit").value });
   if (!res.ok) {
     $("btn-push").disabled = true;
     return setStatus($("screen-status"), res.error, "err");
   }
-  const img = $("preview");
   img.src = res.data;
   img.hidden = false;
   $("preview-placeholder").hidden = true;
   $("btn-push").disabled = false;
   setStatus($("screen-status"), `Ready: ${screen.name} — press “Push to screen”.`);
 }
+
+$("btn-gif-play").addEventListener("click", () =>
+  withBusy($("btn-gif-play"), async () => {
+    if (!screen.path) return;
+    const res = await window.zuoya.gifPlay(screen.path, $("fit").value);
+    if (!res.ok) return setStatus($("screen-status"), res.error, "err");
+    $("btn-gif-stop").disabled = false;
+    setStatus(
+      $("screen-status"),
+      res.data.animated
+        ? `Streaming ${screen.name} (${res.data.count} frames) to the screen.`
+        : `Showing ${screen.name} (single frame).`,
+      "ok"
+    );
+  })
+);
+
+$("btn-gif-stop").addEventListener("click", () =>
+  withBusy($("btn-gif-stop"), async () => {
+    await window.zuoya.gifStop();
+    $("btn-gif-stop").disabled = true;
+    setStatus($("screen-status"), "Stopped the GIF.", "ok");
+  })
+);
 
 $("btn-pick").addEventListener("click", () =>
   withBusy($("btn-pick"), async () => {
@@ -231,6 +289,13 @@ function buildLabelMap(palette) {
   return (code) => map.get(code) ?? `0x${code.toString(16).padStart(4, "0")}`;
 }
 
+// code -> keycode-group name, for the "Color by type" layer visualizer.
+function buildGroupMap(palette) {
+  const map = new Map();
+  for (const group of palette) for (const { code } of group.items) map.set(code, group.group);
+  return (code) => map.get(code) ?? null;
+}
+
 async function ensureLayout() {
   if (state.layout) return true;
   const res = await window.zuoya.keymapLayout();
@@ -240,6 +305,8 @@ async function ensureLayout() {
   }
   state.layout = res.data;
   state.labelFor = buildLabelMap(res.data.palette);
+  state.groupFor = buildGroupMap(res.data.palette);
+  buildVizLegend(res.data.palette);
   renderLayerTabs();
   renderKeyboard();
   renderPicker();
@@ -348,9 +415,40 @@ function paintKeycaps() {
       const code = codeAt(Number(el.dataset.row), Number(el.dataset.col));
       el.querySelector(".cap-label").textContent = code == null ? "·" : state.labelFor(code);
       el.classList.toggle("unread", code == null);
+      // Tag with keycode category for the "Color by type" visualizer.
+      const group = code == null ? null : (state.groupFor?.(code) ?? null);
+      if (group) el.dataset.group = group;
+      else delete el.dataset.group;
+      el.classList.toggle("viz-none", code === 0x00); // KC_NO
     });
   paintEncoder();
 }
+
+// Build the color legend for the layer visualizer from the palette groups.
+const VIZ_GROUPS = [
+  "Letters",
+  "Numbers",
+  "Function",
+  "Modifiers",
+  "Editing",
+  "Navigation",
+  "Punctuation",
+  "Media",
+  "System & Web",
+  "Edit actions",
+  "Layers",
+];
+function buildVizLegend(palette) {
+  const present = new Set(palette.map((g) => g.group));
+  $("viz-legend").innerHTML = VIZ_GROUPS.filter((g) => present.has(g))
+    .map((g) => `<span class="viz-chip" data-group="${g}">${g}</span>`)
+    .join("");
+}
+
+$("keymap-viz").addEventListener("change", (e) => {
+  $("keyboard").classList.toggle("viz", e.target.checked);
+  $("viz-legend").hidden = !e.target.checked;
+});
 
 function clearSelection() {
   if (state.selected?.el) state.selected.el.classList.remove("selected");
@@ -696,6 +794,77 @@ document.querySelectorAll("#macro-editor .macro-add button").forEach((btn) =>
     else if (kind === "down") steps.push({ type: "down", code: 0xe1 });
     else if (kind === "up") steps.push({ type: "up", code: 0xe1 });
     renderSteps();
+  })
+);
+
+// --- Visual macro recorder: capture real keypresses into down/up/delay steps ---
+const macroRec = { on: false, map: null, lastTs: 0 };
+
+function recPush(step) {
+  const steps = macroState.slots[macroState.active];
+  if (!steps) return;
+  const now = performance.now();
+  if (macroRec.lastTs) {
+    const ms = Math.min(60000, Math.round(now - macroRec.lastTs));
+    if (ms >= 15) steps.push({ type: "delay", ms });
+  }
+  macroRec.lastTs = now;
+  steps.push(step);
+  renderSteps();
+}
+
+function recKeyDown(e) {
+  if (e.repeat) return; // ignore auto-repeat; a hold is one down + one up
+  const code = macroRec.map?.[e.code];
+  if (code == null) return;
+  e.preventDefault();
+  recPush({ type: "down", code });
+}
+function recKeyUp(e) {
+  const code = macroRec.map?.[e.code];
+  if (code == null) return;
+  e.preventDefault();
+  recPush({ type: "up", code });
+}
+
+async function stopRecording() {
+  macroRec.on = false;
+  window.removeEventListener("keydown", recKeyDown, true);
+  window.removeEventListener("keyup", recKeyUp, true);
+  const btn = $("btn-macro-record");
+  btn.textContent = "● Record keys";
+  btn.classList.remove("recording");
+  setStatus($("macro-status"), "Recording stopped. Trim or reorder steps as needed.", "ok");
+}
+
+$("btn-macro-record").addEventListener("click", async () => {
+  if (macroRec.on) return stopRecording();
+  if (!macroState.slots[macroState.active]) {
+    return setStatus($("macro-status"), "Read the macros first, then record.", "err");
+  }
+  if (!macroRec.map) {
+    const res = await window.zuoya.macrosHidKeymap();
+    if (!res.ok) return setStatus($("macro-status"), res.error, "err");
+    macroRec.map = res.data;
+  }
+  macroRec.on = true;
+  macroRec.lastTs = 0;
+  window.addEventListener("keydown", recKeyDown, true);
+  window.addEventListener("keyup", recKeyUp, true);
+  const btn = $("btn-macro-record");
+  btn.textContent = "■ Stop recording";
+  btn.classList.add("recording");
+  setStatus(
+    $("macro-status"),
+    "Recording… press keys to capture them (hold = down+up). Click Stop when done.",
+    "ok"
+  );
+});
+
+// Leaving the Macros tab must not keep capturing global keypresses.
+document.querySelectorAll(".tab").forEach((t) =>
+  t.addEventListener("click", () => {
+    if (macroRec.on && t.dataset.view !== "macros") stopRecording();
   })
 );
 
@@ -1271,6 +1440,131 @@ $("btn-gl-stop").addEventListener("click", () =>
   })
 );
 
+// ---------- Lighting schedule ----------
+const sched = { loaded: false, slots: [], poll: null, seq: 0 };
+
+// The current RGB controls as a lighting patch (what a new slot captures).
+function currentLightPatch() {
+  return {
+    effect: Number($("effect").value),
+    brightness: Number($("brightness").value),
+    speed: Number($("speed").value),
+    hue: Number($("hue").value),
+    sat: Number($("sat").value),
+  };
+}
+function describePatch(p) {
+  const name = effectFor(Number(p.effect)).name;
+  const pct = Math.round((Number(p.brightness) / 255) * 100);
+  return `${name} · hue ${p.hue} · ${pct}%`;
+}
+
+function schedRenderRows() {
+  $("sched-rows").innerHTML = sched.slots
+    .map(
+      (s, i) =>
+        `<tr data-i="${i}"><td><input class="sched-time-in" type="time" value="${s.time}" /></td>` +
+        `<td><span class="sched-swatch" style="background:${hsvToCss(Number(s.patch.hue), Number(s.patch.sat))}"></span>${describePatch(s.patch)}</td>` +
+        `<td><button class="sched-del ghost" data-i="${i}" title="Remove">✕</button></td></tr>`
+    )
+    .join("");
+  $("sched-rows")
+    .querySelectorAll(".sched-time-in")
+    .forEach((inp) =>
+      inp.addEventListener("change", (e) => {
+        const i = Number(e.target.closest("tr").dataset.i);
+        sched.slots[i].time = e.target.value;
+        schedSave();
+      })
+    );
+  $("sched-rows")
+    .querySelectorAll(".sched-del")
+    .forEach((b) =>
+      b.addEventListener("click", () => {
+        sched.slots.splice(Number(b.dataset.i), 1);
+        schedRenderRows();
+        schedSave();
+      })
+    );
+}
+
+async function schedSave() {
+  const res = await window.zuoya.lightScheduleSet(sched.slots);
+  if (!res.ok) setStatus($("sched-status"), res.error, "err");
+}
+
+function schedRunningUI(running) {
+  $("btn-sched-start").disabled = running;
+  $("btn-sched-stop").disabled = !running;
+}
+
+async function ensureSchedule() {
+  if (sched.loaded) {
+    return;
+  }
+  const res = await window.zuoya.lightScheduleGet();
+  if (!res.ok) return setStatus($("sched-status"), res.error, "err");
+  sched.loaded = true;
+  sched.slots = res.data.slots ?? [];
+  schedRenderRows();
+  schedRunningUI(res.data.running);
+  if (res.data.running) startSchedPoll();
+}
+
+$("btn-sched-add").addEventListener("click", () => {
+  const time = $("sched-time").value || "20:00";
+  sched.slots.push({ time, patch: currentLightPatch() });
+  sched.slots.sort((a, b) => a.time.localeCompare(b.time));
+  schedRenderRows();
+  schedSave();
+  setStatus($("sched-status"), `Added a slot at ${time} with the current colors.`, "ok");
+});
+
+function startSchedPoll() {
+  stopSchedPoll();
+  sched.poll = setInterval(async () => {
+    const res = await window.zuoya.lightScheduleStatus(sched.seq);
+    if (!res.ok) return;
+    sched.seq = res.data.seq;
+    const idx = res.data.activeIndex;
+    if (idx != null && sched.slots[idx]) {
+      setStatus($("sched-status"), `Active slot: ${sched.slots[idx].time}`, "ok");
+    }
+    if (!res.data.running) {
+      schedRunningUI(false);
+      stopSchedPoll();
+    }
+  }, 5000);
+}
+function stopSchedPoll() {
+  if (sched.poll) clearInterval(sched.poll);
+  sched.poll = null;
+}
+
+$("btn-sched-start").addEventListener("click", () =>
+  withBusy($("btn-sched-start"), async () => {
+    if (!sched.slots.length)
+      return setStatus($("sched-status"), "Add at least one slot first.", "err");
+    await schedSave();
+    const res = await window.zuoya.lightScheduleStart();
+    if (!res.ok) return setStatus($("sched-status"), res.error, "err");
+    sched.seq = 0;
+    schedRunningUI(true);
+    startSchedPoll();
+    setStatus($("sched-status"), "Schedule running. Lighting will change at each slot.", "ok");
+  })
+);
+
+$("btn-sched-stop").addEventListener("click", () =>
+  withBusy($("btn-sched-stop"), async () => {
+    const res = await window.zuoya.lightScheduleStop();
+    stopSchedPoll();
+    schedRunningUI(false);
+    if (!res.ok) return setStatus($("sched-status"), res.error, "err");
+    setStatus($("sched-status"), "Schedule stopped.", "ok");
+  })
+);
+
 // ---------- Profiles ----------
 const profiles = { loaded: false };
 
@@ -1409,6 +1703,148 @@ $("btn-profile-import").addEventListener("click", () =>
   })
 );
 
+// ---------- Auto-profile switching ----------
+// Mapping persisted as { "<appid>": "<file>", "default": "<file>",
+// "__names__": { "<appid>": "<display name>" } }. The __names__ key is ignored
+// by the pure picker (it only ever reads numeric ids or "default").
+const AP_NAMES = "__names__";
+const autoProfile = { loaded: false, poll: null, seq: 0, names: {}, profiles: [], detected: null };
+
+function apProfileOptions(selected) {
+  const opts = ['<option value="">— none —</option>'];
+  for (const p of autoProfile.profiles) {
+    if (p.broken) continue;
+    const sel = p.file === selected ? " selected" : "";
+    opts.push(`<option value="${p.file}"${sel}>${p.name ?? p.file}</option>`);
+  }
+  return opts.join("");
+}
+
+function apRenderTable(mapping) {
+  const rows = [];
+  // Default row first.
+  rows.push(
+    `<tr data-key="default"><td>Default <span class="muted">(no game)</span></td>` +
+      `<td><select class="ap-select">${apProfileOptions(mapping.default)}</select></td><td></td></tr>`
+  );
+  for (const key of Object.keys(mapping)) {
+    if (key === "default" || key === AP_NAMES) continue;
+    const name = autoProfile.names[key] ?? `App ${key}`;
+    rows.push(
+      `<tr data-key="${key}"><td>${name} <span class="muted">#${key}</span></td>` +
+        `<td><select class="ap-select">${apProfileOptions(mapping[key])}</select></td>` +
+        `<td><button class="ap-del ghost" data-key="${key}" title="Remove">✕</button></td></tr>`
+    );
+  }
+  $("ap-rows").innerHTML = rows.join("");
+  $("ap-rows")
+    .querySelectorAll(".ap-select")
+    .forEach((s) => s.addEventListener("change", saveApMapping));
+  $("ap-rows")
+    .querySelectorAll(".ap-del")
+    .forEach((b) =>
+      b.addEventListener("click", () => {
+        delete autoProfile.names[b.dataset.key];
+        b.closest("tr").remove();
+        saveApMapping();
+      })
+    );
+}
+
+function collectApMapping() {
+  const mapping = { [AP_NAMES]: autoProfile.names };
+  $("ap-rows")
+    .querySelectorAll("tr")
+    .forEach((tr) => {
+      const key = tr.dataset.key;
+      const file = tr.querySelector(".ap-select")?.value;
+      if (file) mapping[key] = file;
+    });
+  return mapping;
+}
+
+async function saveApMapping() {
+  const res = await window.zuoya.autoProfileSetMapping(collectApMapping());
+  if (!res.ok) setStatus($("ap-status"), res.error, "err");
+}
+
+function apRunningUI(running) {
+  $("btn-ap-start").disabled = running;
+  $("btn-ap-stop").disabled = !running;
+}
+
+async function ensureAutoProfile() {
+  // Always refresh: the saved-profile list may have changed on the Profiles
+  // list above, and the mapping is persisted so rebuilding is lossless.
+  const res = await window.zuoya.autoProfileInfo();
+  if (!res.ok) return setStatus($("ap-status"), res.error, "err");
+  autoProfile.loaded = true;
+  autoProfile.profiles = res.data.profiles;
+  autoProfile.names = res.data.mapping[AP_NAMES] ?? {};
+  apRenderTable(res.data.mapping);
+  apRunningUI(res.data.running);
+  if (res.data.running && !autoProfile.poll) startApPoll();
+  // Refresh what's running so "Map this game" is actionable.
+  const d = await window.zuoya.autoProfileDetect();
+  autoProfile.detected = d.ok ? d.data : null;
+  $("ap-now").textContent = autoProfile.detected?.name ?? "nothing detected";
+  $("btn-ap-map").disabled = !autoProfile.detected;
+}
+
+$("btn-ap-map").addEventListener("click", () => {
+  const d = autoProfile.detected;
+  if (!d) return;
+  const key = String(d.id);
+  autoProfile.names[key] = d.name;
+  const mapping = collectApMapping();
+  if (!(key in mapping)) mapping[key] = ""; // add an empty row to assign
+  apRenderTable(mapping);
+  setStatus($("ap-status"), `Added ${d.name}. Pick a profile for it.`, "ok");
+});
+
+function startApPoll() {
+  stopApPoll();
+  autoProfile.poll = setInterval(async () => {
+    const res = await window.zuoya.autoProfileStatus(autoProfile.seq);
+    if (!res.ok) return;
+    autoProfile.seq = res.data.seq;
+    if (res.data.detected?.name) $("ap-now").textContent = res.data.detected.name;
+    if (res.data.current?.file) {
+      setStatus($("ap-status"), `Active profile: ${res.data.current.file}`, "ok");
+    }
+    if (!res.data.running) {
+      apRunningUI(false);
+      stopApPoll();
+    }
+  }, 2000);
+}
+function stopApPoll() {
+  if (autoProfile.poll) clearInterval(autoProfile.poll);
+  autoProfile.poll = null;
+}
+
+$("btn-ap-start").addEventListener("click", () =>
+  withBusy($("btn-ap-start"), async () => {
+    await saveApMapping();
+    const res = await window.zuoya.autoProfileStart(5000);
+    if (!res.ok) return setStatus($("ap-status"), res.error, "err");
+    autoProfile.seq = 0;
+    apRunningUI(true);
+    startApPoll();
+    setStatus($("ap-status"), "Watching for games. Switching profiles automatically.", "ok");
+  })
+);
+
+$("btn-ap-stop").addEventListener("click", () =>
+  withBusy($("btn-ap-stop"), async () => {
+    const res = await window.zuoya.autoProfileStop();
+    stopApPoll();
+    apRunningUI(false);
+    if (!res.ok) return setStatus($("ap-status"), res.error, "err");
+    setStatus($("ap-status"), "Stopped. Profiles no longer switch on their own.", "ok");
+  })
+);
+
 // ---------- Screen widgets ----------
 const widgets = { loaded: false, active: null };
 
@@ -1491,3 +1927,201 @@ async function reflectWidgetStatus(status) {
     );
   }
 }
+
+// ---------- Custom screen layout editor ----------
+const layoutEd = {
+  loaded: false,
+  schema: { background: "#0b0f17", elements: [] },
+  bindings: [],
+  poll: null,
+  debounce: null,
+};
+
+const LAYOUT_FIELDS = {
+  text: [
+    ["x", "X", "num"],
+    ["y", "Y", "num"],
+    ["text", "Text", "text"],
+    ["size", "Size", "num"],
+    ["color", "Color", "color"],
+  ],
+  time: [
+    ["x", "X", "num"],
+    ["y", "Y", "num"],
+    ["size", "Size", "num"],
+    ["color", "Color", "color"],
+  ],
+  date: [
+    ["x", "X", "num"],
+    ["y", "Y", "num"],
+    ["size", "Size", "num"],
+    ["color", "Color", "color"],
+  ],
+  field: [
+    ["x", "X", "num"],
+    ["y", "Y", "num"],
+    ["binding", "Value", "binding"],
+    ["prefix", "Prefix", "text"],
+    ["suffix", "Suffix", "text"],
+    ["size", "Size", "num"],
+    ["color", "Color", "color"],
+  ],
+  meter: [
+    ["x", "X", "num"],
+    ["y", "Y", "num"],
+    ["w", "W", "num"],
+    ["h", "H", "num"],
+    ["binding", "Value", "binding"],
+    ["label", "Label", "text"],
+    ["color", "Color", "color"],
+  ],
+};
+const LAYOUT_DEFAULTS = {
+  text: { type: "text", x: 90, y: 90, text: "Text", size: 16, color: "#e6ecf5" },
+  time: { type: "time", x: 90, y: 42, size: 24, color: "#e6ecf5" },
+  date: { type: "date", x: 90, y: 64, size: 12, color: "#8aa0bd" },
+  field: {
+    type: "field",
+    x: 90,
+    y: 90,
+    binding: "cpu",
+    prefix: "",
+    suffix: "",
+    size: 16,
+    color: "#e6ecf5",
+  },
+  meter: {
+    type: "meter",
+    x: 30,
+    y: 100,
+    w: 120,
+    h: 12,
+    binding: "cpu",
+    label: "CPU",
+    color: "#5b9dff",
+  },
+};
+
+function layoutInput([key, label, kind], el, i) {
+  const id = `le-${i}-${key}`;
+  if (kind === "binding") {
+    const opts = layoutEd.bindings
+      .map((b) => `<option value="${b}"${el[key] === b ? " selected" : ""}>${b}</option>`)
+      .join("");
+    return `<label class="le-field"><span>${label}</span><select data-i="${i}" data-key="${key}">${opts}</select></label>`;
+  }
+  const type = kind === "num" ? "number" : kind === "color" ? "color" : "text";
+  const val = el[key] ?? (kind === "num" ? 0 : "");
+  return `<label class="le-field"><span>${label}</span><input id="${id}" type="${type}" data-i="${i}" data-key="${key}" data-kind="${kind}" value="${String(val).replace(/"/g, "&quot;")}" /></label>`;
+}
+
+function renderLayoutElements() {
+  const host = $("layout-elements");
+  if (!layoutEd.schema.elements.length) {
+    host.innerHTML = '<div class="muted le-empty">No elements yet — add one above.</div>';
+    return;
+  }
+  host.innerHTML = layoutEd.schema.elements
+    .map((el, i) => {
+      const fields = (LAYOUT_FIELDS[el.type] ?? []).map((f) => layoutInput(f, el, i)).join("");
+      return `<div class="le-row"><span class="le-type">${el.type}</span>${fields}<button class="le-del ghost" data-i="${i}" title="Remove">✕</button></div>`;
+    })
+    .join("");
+  host.querySelectorAll("input, select").forEach((inp) =>
+    inp.addEventListener("input", () => {
+      const el = layoutEd.schema.elements[Number(inp.dataset.i)];
+      if (!el) return;
+      el[inp.dataset.key] = inp.dataset.kind === "num" ? Number(inp.value) : inp.value;
+      scheduleLayoutPreview();
+    })
+  );
+  host.querySelectorAll(".le-del").forEach((b) =>
+    b.addEventListener("click", () => {
+      layoutEd.schema.elements.splice(Number(b.dataset.i), 1);
+      renderLayoutElements();
+      scheduleLayoutPreview();
+    })
+  );
+}
+
+function scheduleLayoutPreview() {
+  clearTimeout(layoutEd.debounce);
+  layoutEd.debounce = setTimeout(async () => {
+    const res = await window.zuoya.layoutPreview(layoutEd.schema);
+    if (res.ok) $("layout-preview").src = res.data.dataUrl;
+  }, 150);
+}
+
+function layoutRunningUI(running) {
+  $("btn-layout-start").disabled = running;
+  $("btn-layout-stop").disabled = !running;
+}
+
+async function ensureLayoutEditor() {
+  if (!layoutEd.loaded) {
+    const info = await window.zuoya.layoutInfo();
+    if (info.ok) layoutEd.bindings = info.data.bindings;
+    const res = await window.zuoya.layoutGet();
+    if (!res.ok) return setStatus($("layout-status"), res.error, "err");
+    layoutEd.loaded = true;
+    layoutEd.schema = res.data.schema;
+    renderLayoutElements();
+    layoutRunningUI(res.data.running);
+    if (res.data.running) startLayoutPoll();
+  }
+  scheduleLayoutPreview();
+}
+
+document.querySelectorAll("[data-add-el]").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    const type = btn.dataset.addEl;
+    layoutEd.schema.elements.push({ ...LAYOUT_DEFAULTS[type] });
+    renderLayoutElements();
+    scheduleLayoutPreview();
+  })
+);
+
+function startLayoutPoll() {
+  stopLayoutPoll();
+  layoutEd.poll = setInterval(async () => {
+    const res = await window.zuoya.layoutStatus();
+    if (!res.ok) return;
+    if (res.data.lastError) setStatus($("layout-status"), res.data.lastError, "err");
+    if (!res.data.running) {
+      layoutRunningUI(false);
+      stopLayoutPoll();
+    }
+  }, 3000);
+}
+function stopLayoutPoll() {
+  if (layoutEd.poll) clearInterval(layoutEd.poll);
+  layoutEd.poll = null;
+}
+
+$("btn-layout-save").addEventListener("click", () =>
+  withBusy($("btn-layout-save"), async () => {
+    const res = await window.zuoya.layoutSet(layoutEd.schema);
+    if (!res.ok) return setStatus($("layout-status"), res.error, "err");
+    setStatus($("layout-status"), "Layout saved.", "ok");
+  })
+);
+
+$("btn-layout-start").addEventListener("click", () =>
+  withBusy($("btn-layout-start"), async () => {
+    await window.zuoya.layoutSet(layoutEd.schema);
+    const res = await window.zuoya.layoutStart();
+    if (!res.ok) return setStatus($("layout-status"), res.error, "err");
+    layoutRunningUI(true);
+    startLayoutPoll();
+    setStatus($("layout-status"), "Streaming your layout to the screen.", "ok");
+  })
+);
+
+$("btn-layout-stop").addEventListener("click", () =>
+  withBusy($("btn-layout-stop"), async () => {
+    await window.zuoya.layoutStop();
+    stopLayoutPoll();
+    layoutRunningUI(false);
+    setStatus($("layout-status"), "Layout stopped.", "ok");
+  })
+);

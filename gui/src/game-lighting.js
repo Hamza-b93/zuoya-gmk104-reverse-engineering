@@ -11,14 +11,17 @@
 
 const EFFECT = { solid: 1, breathing: 2 };
 
-// Byte hues (0-255) for the cues. 0 = red, ~25 ≈ orange, ~150 ≈ azure/blue.
-const HUE = { red: 0, orange: 25, blue: 150, teal: 120 };
+// Byte hues (0-255) for the cues. 0 = red, ~25 ≈ orange, ~85 ≈ green, ~150 ≈ blue.
+const HUE = { red: 0, orange: 25, green: 85, blue: 150, teal: 120 };
 
 // Named target scenes. Each is a full patch so the applied state is deterministic
 // regardless of what was showing before.
 const SCENE = {
   bomb: { effect: EFFECT.breathing, brightness: 255, speed: 255, hue: HUE.red, sat: 255 },
+  flashed: { effect: EFFECT.solid, brightness: 255, speed: 0, hue: 0, sat: 0 }, // white-out
   lowHealth: { effect: EFFECT.breathing, brightness: 255, speed: 225, hue: HUE.red, sat: 255 },
+  roundWin: { effect: EFFECT.solid, brightness: 220, speed: 0, hue: HUE.green, sat: 255 },
+  roundLoss: { effect: EFFECT.solid, brightness: 120, speed: 0, hue: HUE.red, sat: 255 },
   teamCT: { effect: EFFECT.solid, brightness: 185, speed: 0, hue: HUE.blue, sat: 255 },
   teamT: { effect: EFFECT.solid, brightness: 185, speed: 0, hue: HUE.orange, sat: 255 },
   neutral: { effect: EFFECT.solid, brightness: 160, speed: 0, hue: HUE.teal, sat: 180 },
@@ -35,10 +38,22 @@ export const GAME_LIGHTING_RULES = [
     when: (gs) => gs.bomb === "planted",
   },
   {
+    id: "flashed",
+    label: "Flashbanged → white-out",
+    scene: "flashed",
+    when: (gs) => typeof gs.flashed === "number" && gs.flashed >= 100,
+  },
+  {
     id: "lowHealth",
     label: "Low health → red pulse",
     scene: "lowHealth",
     when: (gs, o) => healthPct(gs) != null && healthPct(gs) <= o.lowHealthAt,
+  },
+  {
+    id: "roundEnd",
+    label: "Round win → green / loss → dim red",
+    scene: null, // resolved from gs.roundWon below
+    when: (gs) => gs.roundWon === true || gs.roundWon === false,
   },
   {
     id: "team",
@@ -80,7 +95,9 @@ export function gameLightingPatch(gs, opts = {}) {
   for (const rule of GAME_LIGHTING_RULES) {
     if (o.enabled && !o.enabled.includes(rule.id)) continue;
     if (!rule.when(gs, o)) continue;
-    const sceneName = rule.id === "team" ? (gs.team === "CT" ? "teamCT" : "teamT") : rule.scene;
+    let sceneName = rule.scene;
+    if (rule.id === "team") sceneName = gs.team === "CT" ? "teamCT" : "teamT";
+    else if (rule.id === "roundEnd") sceneName = gs.roundWon ? "roundWin" : "roundLoss";
     return { patch: { ...SCENE[sceneName] }, rule: rule.id };
   }
   return { patch: null, rule: "idle" };

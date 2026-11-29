@@ -34,6 +34,15 @@ import { KanataRunner } from "./src/kanata-runner.js";
 import { GameLightRunner, GAME_PROVIDERS } from "./src/game-light-runner.js";
 import { GAME_LIGHTING_RULES } from "./src/game-lighting.js";
 import { captureProfile, applyProfile, slugify } from "./src/profiles.js";
+import { AutoProfileRunner } from "./src/auto-profile-runner.js";
+import { LightScheduleRunner } from "./src/light-schedule-runner.js";
+import { GifPlayer } from "./src/gif-player.js";
+import { BROWSER_TO_HID } from "./src/hid-keymap.js";
+import { LayoutRunner } from "./src/layout-runner.js";
+import { renderLayout, ELEMENT_TYPES, BINDINGS } from "./src/layout-canvas.js";
+import { layoutSnapshot } from "./src/layout-snapshot.js";
+import { svgFrame, svgToPngDataUrl } from "./src/render.js";
+import { detectNowPlaying } from "./src/providers/nowplaying.js";
 import { buildBackup, parseBackup } from "./src/backup.js";
 import { buildBaseline, checkBaseline } from "./src/keymap-baseline.js";
 import { keycodeName, KEYCODE_GROUPS } from "./src/keycodes.js";
@@ -558,12 +567,156 @@ handle("gameLight:start", ({ game, lowHealthAt, enabled } = {}) =>
 handle("gameLight:stop", () => gameLightRunner.stop());
 handle("gameLight:status", ({ since } = {}) => gameLightRunner.read(since ?? 0));
 
+// --- Auto-profile switching (apply a saved profile based on the running game) ---
+function autoProfilePath() {
+  return join(app.getPath("userData"), "auto-profile.json");
+}
+async function loadAutoMapping() {
+  try {
+    return JSON.parse(await readFile(autoProfilePath(), "utf8"));
+  } catch {
+    return {};
+  }
+}
+async function applyProfileFile(file) {
+  const { rows, cols } = getLayout();
+  const profile = JSON.parse(await readFile(join(profilesDir(), basename(file)), "utf8"));
+  return withVia((dev) => applyProfile(dev, profile, { rows, cols }));
+}
+const autoProfileRunner = new AutoProfileRunner({ apply: applyProfileFile });
+
+handle("autoProfile:info", async () => ({
+  mapping: await loadAutoMapping(),
+  profiles: await listProfiles(),
+  running: autoProfileRunner.status.running,
+}));
+// One-shot: what game is running right now (so the UI can "map current game").
+handle("autoProfile:detect", () => {
+  const d = detectNowPlaying();
+  return d && d.id != null ? { id: d.id, name: d.name } : null;
+});
+handle("autoProfile:setMapping", async ({ mapping } = {}) => {
+  const m = mapping ?? {};
+  await mkdir(dirname(autoProfilePath()), { recursive: true });
+  await writeFile(autoProfilePath(), JSON.stringify(m, null, 2));
+  if (autoProfileRunner.status.running) autoProfileRunner.mapping = m;
+  return { mapping: m };
+});
+handle("autoProfile:start", async ({ intervalMs } = {}) => {
+  const mapping = await loadAutoMapping();
+  return autoProfileRunner.start({ mapping, intervalMs: intervalMs ?? 5000 });
+});
+handle("autoProfile:stop", () => autoProfileRunner.stop());
+handle("autoProfile:status", ({ since } = {}) => autoProfileRunner.read(since ?? 0));
+
+// Browser KeyboardEvent.code → HID usage, for the macro recorder (one-time load).
+handle("macros:hidKeymap", () => BROWSER_TO_HID);
+
+// --- Lighting schedule (apply a lighting patch at times of day) ---
+function lightSchedulePath() {
+  return join(app.getPath("userData"), "light-schedule.json");
+}
+async function loadSchedule() {
+  try {
+    const data = JSON.parse(await readFile(lightSchedulePath(), "utf8"));
+    return Array.isArray(data.slots) ? data.slots : [];
+  } catch {
+    return [];
+  }
+}
+const lightScheduleRunner = new LightScheduleRunner();
+
+handle("lightSchedule:get", async () => ({
+  slots: await loadSchedule(),
+  running: lightScheduleRunner.status.running,
+}));
+handle("lightSchedule:set", async ({ slots } = {}) => {
+  const list = Array.isArray(slots) ? slots : [];
+  await mkdir(dirname(lightSchedulePath()), { recursive: true });
+  await writeFile(lightSchedulePath(), JSON.stringify({ slots: list }, null, 2));
+  if (lightScheduleRunner.status.running) lightScheduleRunner.slots = list;
+  return { slots: list };
+});
+handle("lightSchedule:start", async () => {
+  const slots = await loadSchedule();
+  return lightScheduleRunner.start({ slots });
+});
+handle("lightSchedule:stop", () => lightScheduleRunner.stop());
+handle("lightSchedule:status", ({ since } = {}) => lightScheduleRunner.read(since ?? 0));
+
+// --- Animated GIF playback (streamed to the screen) ---
+const gifPlayer = new GifPlayer();
+handle("gif:dataUrl", async ({ path } = {}) => {
+  const buf = await readFile(path);
+  return { dataUrl: `data:image/gif;base64,${buf.toString("base64")}` };
+});
+handle("gif:play", async ({ path, fit = "cover" } = {}) => {
+  widgetRunner.stop(); // the screen shows one thing at a time
+  layoutRunner.stop();
+  return gifPlayer.start(path, { fit });
+});
+handle("gif:stop", () => gifPlayer.stop());
+handle("gif:status", () => gifPlayer.status);
+
+// --- Custom screen layouts (user-designed, data-bound) ---
+function layoutPath() {
+  return join(app.getPath("userData"), "layout.json");
+}
+const DEFAULT_LAYOUT = {
+  background: "#0b0f17",
+  elements: [
+    { type: "time", x: 90, y: 42, size: 26, color: "#e6ecf5" },
+    { type: "date", x: 90, y: 64, size: 12, color: "#8aa0bd" },
+    { type: "meter", x: 30, y: 104, w: 120, h: 12, binding: "cpu", color: "#5b9dff", label: "CPU" },
+    { type: "meter", x: 30, y: 140, w: 120, h: 12, binding: "mem", color: "#5bd1a0", label: "MEM" },
+  ],
+};
+async function loadLayout() {
+  try {
+    return JSON.parse(await readFile(layoutPath(), "utf8"));
+  } catch {
+    return DEFAULT_LAYOUT;
+  }
+}
+const layoutRunner = new LayoutRunner();
+handle("layout:info", () => ({ elementTypes: ELEMENT_TYPES, bindings: BINDINGS }));
+handle("layout:get", async () => ({
+  schema: await loadLayout(),
+  running: layoutRunner.status.running,
+}));
+handle("layout:set", async ({ schema } = {}) => {
+  const s = schema ?? DEFAULT_LAYOUT;
+  await mkdir(dirname(layoutPath()), { recursive: true });
+  await writeFile(layoutPath(), JSON.stringify(s, null, 2));
+  if (layoutRunner.status.running) layoutRunner.schema = s;
+  return { schema: s };
+});
+handle("layout:preview", async ({ schema } = {}) => ({
+  dataUrl: await svgToPngDataUrl(
+    svgFrame(renderLayout(schema ?? {}, layoutSnapshot()), {
+      background: schema?.background || "#0b0f17",
+    })
+  ),
+}));
+handle("layout:start", async () => {
+  widgetRunner.stop();
+  gifPlayer.stop();
+  const schema = await loadLayout();
+  return layoutRunner.start({ schema });
+});
+handle("layout:stop", () => layoutRunner.stop());
+handle("layout:status", () => layoutRunner.status);
+
 // --- Screen widgets (live content) ---
 const widgetRunner = new WidgetRunner();
 handle("widgets:list", () => listWidgets());
 handle("widgets:preview", ({ id }) => widgetPreview(id));
 handle("widgets:status", () => widgetRunner.status);
-handle("widgets:start", ({ id }) => widgetRunner.start(id));
+handle("widgets:start", ({ id }) => {
+  gifPlayer.stop(); // free the screen from any GIF first
+  layoutRunner.stop();
+  return widgetRunner.start(id);
+});
 handle("widgets:stop", () => widgetRunner.stop());
 
 app.whenReady().then(async () => {

@@ -15,6 +15,7 @@ import {
   DOTA2_CONFIG_FILENAME,
 } from "./src/providers/dota2.js";
 import { createCs2Provider, cs2ConfigFile, CS2_CONFIG_FILENAME } from "./src/providers/cs2.js";
+import { createLeagueProvider } from "./src/providers/league.js";
 import { renderGameStats } from "./src/render.js";
 import { ScreenStream } from "./src/screen-stream.js";
 
@@ -73,6 +74,32 @@ const GAMES = {
               .join(" · ")
           : (gs.mapPhase ?? "warmup"),
         accent: gs.team === "CT" ? "#5b9dff" : gs.team === "T" ? "#f0a63c" : "#2a3647",
+      },
+  },
+  league: {
+    title: "LEAGUE",
+    defaultPort: 2999,
+    createProvider: createLeagueProvider,
+    configFile: () =>
+      "No config file — the League client serves live data automatically during a match.",
+    configFilename: "",
+    configPath: () => "(no file needed)",
+    launchNote: "Nothing to install; just start a match.",
+    toStats: (gs) =>
+      gs.hasPlayer && {
+        title: gs.champion ? gs.champion.toUpperCase() : "LEAGUE",
+        kills: gs.kills ?? 0,
+        deaths: gs.deaths ?? 0,
+        assists: gs.assists ?? 0,
+        sub: gs.inGame
+          ? [
+              gs.level != null ? `Lvl ${gs.level}` : null,
+              gs.creepScore != null ? `${gs.creepScore} CS` : null,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+          : "in lobby",
+        accent: gs.team === "ORDER" ? "#5b9dff" : gs.team === "CHAOS" ? "#f0a63c" : "#2a3647",
       },
   },
 };

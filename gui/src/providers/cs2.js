@@ -24,6 +24,10 @@ export function parseCs2(body) {
     mapName: cleanMap(map.name),
     team: player?.team ?? null, // "CT" | "T"
     bomb: typeof round.bomb === "string" ? round.bomb : null, // "planted"|"exploded"|"defused"
+    flashed: num(st.flashed), // 0-255, how blinded the player is
+    // True if the local player's team won the round, false if it lost, null mid-round.
+    roundWon:
+      typeof round.win_team === "string" && player?.team ? round.win_team === player.team : null,
     name: typeof player?.name === "string" ? player.name : null,
     kills: num(ms.kills),
     deaths: num(ms.deaths),

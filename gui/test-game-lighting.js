@@ -60,8 +60,26 @@ test("rules can be masked by id", () => {
 
 test("rule catalog ids are unique and ordered by priority", () => {
   const ids = GAME_LIGHTING_RULES.map((r) => r.id);
-  assert.deepEqual(ids, ["bomb", "lowHealth", "team", "neutral"]);
+  assert.deepEqual(ids, ["bomb", "flashed", "lowHealth", "roundEnd", "team", "neutral"]);
   assert.equal(new Set(ids).size, ids.length);
+});
+
+test("flashbang whites out, above low-health priority", () => {
+  const { patch, rule } = gameLightingPatch({ ...base, flashed: 200, health: 5 });
+  assert.equal(rule, "flashed");
+  assert.equal(patch.sat, 0); // white
+  // Below the blind threshold it does not fire.
+  assert.notEqual(gameLightingPatch({ ...base, flashed: 50 }).rule, "flashed");
+});
+
+test("round end: win is green, loss is dim red", () => {
+  assert.deepEqual(gameLightingPatch({ ...base, roundWon: true }).patch, _internal.SCENE.roundWin);
+  assert.deepEqual(
+    gameLightingPatch({ ...base, roundWon: false }).patch,
+    _internal.SCENE.roundLoss
+  );
+  // Mid-round (null) falls through to team.
+  assert.equal(gameLightingPatch({ ...base, roundWon: null }).rule, "team");
 });
 
 test("patches are fresh copies (no shared mutable scene state)", () => {

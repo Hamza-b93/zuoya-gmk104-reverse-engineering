@@ -638,6 +638,265 @@ button:disabled {
   margin: 6px 0;
 }
 
+/* ---------- custom layout editor ---------- */
+.layout-grid {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  margin-top: 14px;
+}
+.layout-editor {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.layout-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.layout-elements {
+  display: grid;
+  gap: 8px;
+}
+.le-empty {
+  padding: 10px 0;
+}
+.le-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+.le-type {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  font-weight: 700;
+  align-self: center;
+  min-width: 42px;
+}
+.le-field {
+  display: grid;
+  gap: 2px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.le-field span {
+  padding-left: 2px;
+}
+.le-field input,
+.le-field select {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 12px;
+}
+.le-field input[type="number"] {
+  width: 52px;
+}
+.le-field input[type="text"] {
+  width: 90px;
+}
+.le-field input[type="color"] {
+  width: 34px;
+  height: 26px;
+  padding: 0;
+}
+.le-del {
+  padding: 3px 8px;
+  align-self: center;
+}
+.layout-preview-wrap {
+  flex: 0 0 auto;
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.layout-preview {
+  width: 180px;
+  height: 180px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  image-rendering: pixelated;
+  background: #000;
+}
+.layout-preview-wrap .muted {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- macro recorder ---------- */
+#btn-macro-record.recording {
+  background: #6b2d2d;
+  border-color: #a33;
+  color: #fff;
+  animation: rec-pulse 1.2s ease-in-out infinite;
+}
+@keyframes rec-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* ---------- layer visualizer (Color by type) ---------- */
+.viz-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.viz-toggle input {
+  accent-color: var(--accent);
+}
+.viz-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 12px;
+}
+.viz-chip {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  color: #fff;
+  opacity: 0.9;
+}
+/* Tint caps (when the toggle is on) and the legend chips with one shared color. */
+.keyboard.viz .cap[data-group="Letters"],
+.viz-chip[data-group="Letters"] {
+  background: #2d4a6b;
+}
+.keyboard.viz .cap[data-group="Numbers"],
+.viz-chip[data-group="Numbers"] {
+  background: #3a5a40;
+}
+.keyboard.viz .cap[data-group="Function"],
+.viz-chip[data-group="Function"] {
+  background: #553a6b;
+}
+.keyboard.viz .cap[data-group="Modifiers"],
+.viz-chip[data-group="Modifiers"] {
+  background: #6b3a3a;
+}
+.keyboard.viz .cap[data-group="Editing"],
+.viz-chip[data-group="Editing"] {
+  background: #6b5a2d;
+}
+.keyboard.viz .cap[data-group="Navigation"],
+.viz-chip[data-group="Navigation"] {
+  background: #2d5a6b;
+}
+.keyboard.viz .cap[data-group="Punctuation"],
+.viz-chip[data-group="Punctuation"] {
+  background: #45465a;
+}
+.keyboard.viz .cap[data-group="Media"],
+.viz-chip[data-group="Media"] {
+  background: #6b2d5a;
+}
+.keyboard.viz .cap[data-group="System & Web"],
+.viz-chip[data-group="System & Web"] {
+  background: #2d6b5a;
+}
+.keyboard.viz .cap[data-group="Edit actions"],
+.viz-chip[data-group="Edit actions"] {
+  background: #6b4a2d;
+}
+.keyboard.viz .cap[data-group="Layers"],
+.viz-chip[data-group="Layers"] {
+  background: #4a2d6b;
+}
+.keyboard.viz .cap.viz-none {
+  opacity: 0.35;
+}
+
+/* ---------- lighting schedule ---------- */
+.sched-add {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 14px 0 10px;
+}
+.sched-add input[type="time"] {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 9px;
+  font: inherit;
+}
+.sched-swatch {
+  display: inline-block;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  margin-right: 8px;
+  vertical-align: -2px;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+/* ---------- auto-profile switching ---------- */
+.ap-detect {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+  font-size: 13.5px;
+}
+.ap-detect strong {
+  font-family: ui-monospace, monospace;
+  color: var(--accent);
+}
+.ap-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.ap-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.ap-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.ap-table td:last-child {
+  width: 36px;
+  text-align: right;
+}
+.ap-select {
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font: inherit;
+}
+.ap-del {
+  padding: 3px 8px;
+}
+
 .light-note {
   margin: 16px 0 0;
   line-height: 1.6;

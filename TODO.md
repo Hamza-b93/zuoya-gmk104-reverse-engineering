@@ -19,20 +19,48 @@ finalized so the editor's field picker is complete on day one.
       (`test-game-lighting.js`, `test-game-light-runner.js`). **Unverified on hardware**:
       effect-index mapping + that cues read well in real matches. dota2 low-HP needs
       dota2 to expose health/maxHealth (follow-up); team/bomb are CS2 concepts.
-- [ ] **Phase 2 — Auto-profile switching.** `src/providers/nowplaying.js` already
-      detects the running game; wire detection → apply a saved profile, with a
-      per-game mapping table. Self-contained reuse of profiles + nowplaying.
-- [ ] **Phase 3 — League Live Client Data provider** (`localhost:2999`) behind the
-      existing provider interface; feeds both screen stats and Phase 1 reactive
-      lighting. Generalize the provider contract so future games are drop-in.
-- [ ] **Phase 4 — Custom screen layout editor.** User-designed 180×180 layouts:
-      a JSON schema `{ background, intervalMs, elements:[{type,x,y,w,h,binding,
-      style}] }` + a `renderLayout(schema, snapshot)` that reuses the existing
-      SVG→raster→stream path + a drag canvas editor + property panel, saved like
-      profiles. Element types: text, clock/date, meter, sparkline, image, icon,
-      data-bound field. Bindings: static · system (cpu/mem/temp/uptime) · provider
-      field (cs2/dota2/league/nowplaying). Caveat: on-device refresh rate still
-      unmeasured — pair busy layouts with partial-region updates (see A6 below).
+- [x] **Phase 2 — Auto-profile switching.** ✅ built: pure picker (`src/auto-profile.js`,
+      game→profile + `default` fallback, de-duped), in-process runner
+      (`src/auto-profile-runner.js`, polls `detectNowPlaying`, applies via
+      `applyProfile`), main handlers + persisted mapping (`auto-profile.json` in
+      userData), and an **Auto-profile** card in the Profiles tab (detect current
+      game, map game→profile table, Default row, start/stop, live status). Offline-
+      tested (`test-auto-profile.js`, 12). Unverified on hardware (apply over a real
+      replug) and with a live running game.
+- [x] **Phase 3 — League Live Client Data provider.** ✅ built: `src/providers/league.js`
+      polls `https://127.0.0.1:2999/liveclientdata/allgamedata` (self-signed cert,
+      no setup). Normalized shape carries health/maxHealth + team so it feeds both
+      the screen game-stats widget (`game-screen.js --game league`) and game-reactive
+      lighting (low-HP + in-game cues; team colors stay CS-only). Offline-tested
+      (`test-league.js`). Unverified on a live client.
+- [x] **Phase 4 — Custom screen layout editor.** ✅ built (MVP): pure
+      `renderLayout(schema, snapshot)` (`src/layout-canvas.js` — text/time/date/field/
+      meter elements, system bindings), live snapshot (`src/layout-snapshot.js`),
+      streaming runner (`src/layout-runner.js`, delta-encoded), main handlers + saved
+      `layout.json`, and a **Custom layout** card in the Screen-widgets tab (add/edit
+      elements via a form, live preview, save, start/stop). Offline-tested
+      (`test-layout-canvas.js`, 11). Follow-ups: drag-on-canvas editing, sparkline/
+      image/icon elements, and provider-field bindings (cs2/league) once a provider
+      is streaming. Caveat: on-device refresh rate still unmeasured.
+
+## More features — built 2026-11-29 (same session, not yet hardware-verified)
+- [x] **More game cues** — added CS2 `flashed` + `roundWon`; mapper cues: flashbang
+      white-out, round win (green) / loss (dim red). `test-game-lighting.js`.
+- [x] **Layer visualizer** — "Color by type" toggle tints keycaps + a legend by
+      keycode category (Letters/Mods/Nav/…), KC_NO muted. Pure renderer.
+- [x] **Lighting scheduler** — `src/light-schedule.js` + runner: apply a captured
+      lighting patch at times of day (overnight wrap). Lighting-tab **Schedule** card.
+      `test-light-schedule.js`.
+- [x] **MPRIS now-playing widget** — `src/providers/mpris.js` via `playerctl`
+      (degrades to a placeholder if absent). New **media** screen widget. `test-mpris.js`.
+- [x] **GIF animation + preview** — `src/gif.js` (sharp frame decode) + `src/gif-player.js`
+      loop-streams frames; native animated preview in the screen tab. `test-gif.js`.
+- [x] **Partial-region screen updates** — `buildDeltaReports`/`changedChunks` in
+      `src/screen.js`; `ScreenStream({delta:true})` (on for widgets/GIF/layout).
+      `test-screen-delta.js`. Unverified: panel must accept partial pixel streams.
+- [x] **Visual macro recorder** — `src/hid-keymap.js` (browser code → HID) + a
+      **Record keys** button that captures presses into down/up/delay steps.
+      `test-hid-keymap.js`.
 
 ## Recently done
 - **RGB + profiles (A4)** — ✅ built: VIA lighting panel (effect / brightness /

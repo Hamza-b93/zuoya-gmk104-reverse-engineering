@@ -41,6 +41,12 @@ contextBridge.exposeInMainWorld("zuoya", {
   gameLightStart: (opts) => ipcRenderer.invoke("gameLight:start", opts),
   gameLightStop: () => ipcRenderer.invoke("gameLight:stop"),
   gameLightStatus: (since) => ipcRenderer.invoke("gameLight:status", { since }),
+  // Lighting schedule (apply lighting at times of day)
+  lightScheduleGet: () => ipcRenderer.invoke("lightSchedule:get"),
+  lightScheduleSet: (slots) => ipcRenderer.invoke("lightSchedule:set", { slots }),
+  lightScheduleStart: () => ipcRenderer.invoke("lightSchedule:start"),
+  lightScheduleStop: () => ipcRenderer.invoke("lightSchedule:stop"),
+  lightScheduleStatus: (since) => ipcRenderer.invoke("lightSchedule:status", { since }),
   // Profiles (keymap + lighting snapshots)
   profilesList: () => ipcRenderer.invoke("profiles:list"),
   profilesSave: (name) => ipcRenderer.invoke("profiles:save", { name }),
@@ -48,8 +54,30 @@ contextBridge.exposeInMainWorld("zuoya", {
   profilesDelete: (file) => ipcRenderer.invoke("profiles:delete", { file }),
   profilesExport: (file) => ipcRenderer.invoke("profiles:export", { file }),
   profilesImport: () => ipcRenderer.invoke("profiles:import"),
+  // Auto-profile switching (apply a profile based on the running game)
+  autoProfileInfo: () => ipcRenderer.invoke("autoProfile:info"),
+  autoProfileDetect: () => ipcRenderer.invoke("autoProfile:detect"),
+  autoProfileSetMapping: (mapping) => ipcRenderer.invoke("autoProfile:setMapping", { mapping }),
+  autoProfileStart: (intervalMs) => ipcRenderer.invoke("autoProfile:start", { intervalMs }),
+  autoProfileStop: () => ipcRenderer.invoke("autoProfile:stop"),
+  autoProfileStatus: (since) => ipcRenderer.invoke("autoProfile:status", { since }),
   backupExport: () => ipcRenderer.invoke("backup:export"),
   backupImport: () => ipcRenderer.invoke("backup:import"),
+  // Macro recorder: browser key → HID usage map (one-time fetch)
+  macrosHidKeymap: () => ipcRenderer.invoke("macros:hidKeymap"),
+  // Animated GIF playback (streamed to the screen)
+  gifDataUrl: (path) => ipcRenderer.invoke("gif:dataUrl", { path }),
+  gifPlay: (path, fit) => ipcRenderer.invoke("gif:play", { path, fit }),
+  gifStop: () => ipcRenderer.invoke("gif:stop"),
+  gifStatus: () => ipcRenderer.invoke("gif:status"),
+  // Custom screen layouts (user-designed, data-bound)
+  layoutInfo: () => ipcRenderer.invoke("layout:info"),
+  layoutGet: () => ipcRenderer.invoke("layout:get"),
+  layoutSet: (schema) => ipcRenderer.invoke("layout:set", { schema }),
+  layoutPreview: (schema) => ipcRenderer.invoke("layout:preview", { schema }),
+  layoutStart: () => ipcRenderer.invoke("layout:start"),
+  layoutStop: () => ipcRenderer.invoke("layout:stop"),
+  layoutStatus: () => ipcRenderer.invoke("layout:status"),
   // Live screen widgets
   widgetsList: () => ipcRenderer.invoke("widgets:list"),
   widgetsPreview: (id) => ipcRenderer.invoke("widgets:preview", { id }),

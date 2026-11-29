@@ -69,14 +69,53 @@ export function buildReports(framebuffer) {
   ];
   for (let off = 0; off < FRAMEBUFFER_BYTES; off += PIXEL_CHUNK) {
     const len = Math.min(PIXEL_CHUNK, FRAMEBUFFER_BYTES - off);
-    const body = Buffer.alloc(4 + len);
-    body[0] = len;
-    body[1] = off & 0xff;
-    body[2] = (off >> 8) & 0xff;
-    body[3] = (off >> 16) & 0xff;
-    framebuffer.copy(body, 4, off, off + len);
-    reports.push(makeReport(OP.WRITE_PIXELS, body));
+    reports.push(writePixels(framebuffer, off, len));
   }
+  reports.push(makeReport(OP.SYNC));
+  return reports;
+}
+
+// One WRITE_PIXELS report: `len` bytes of `fb` at byte `off` (24-bit LE offset).
+function writePixels(fb, off, len) {
+  const body = Buffer.alloc(4 + len);
+  body[0] = len;
+  body[1] = off & 0xff;
+  body[2] = (off >> 8) & 0xff;
+  body[3] = (off >> 16) & 0xff;
+  fb.copy(body, 4, off, off + len);
+  return makeReport(OP.WRITE_PIXELS, body);
+}
+
+// Chunk offsets whose bytes differ between two framebuffers, on the same
+// PIXEL_CHUNK grid the full writer uses.
+export function changedChunks(prevFb, nextFb) {
+  const out = [];
+  for (let off = 0; off < FRAMEBUFFER_BYTES; off += PIXEL_CHUNK) {
+    const len = Math.min(PIXEL_CHUNK, FRAMEBUFFER_BYTES - off);
+    if (prevFb.compare(nextFb, off, off + len, off, off + len) !== 0) out.push({ off, len });
+  }
+  return out;
+}
+
+// Reports that update ONLY the chunks changed from prevFb to nextFb, with the
+// same framing as a full write — the win is far fewer WRITE_PIXELS reports when
+// little moves (e.g. a clock's seconds). Returns [] when nothing changed (skip
+// the frame). Unverified on hardware: the panel must accept a partial pixel
+// stream; if it glitches, fall back to full frames (ScreenStream delta:false).
+export function buildDeltaReports(prevFb, nextFb) {
+  if (prevFb.length !== FRAMEBUFFER_BYTES || nextFb.length !== FRAMEBUFFER_BYTES) {
+    throw new Error(`framebuffers must be ${FRAMEBUFFER_BYTES} bytes`);
+  }
+  const chunks = changedChunks(prevFb, nextFb);
+  if (chunks.length === 0) return [];
+  const reports = [
+    makeReport(OP.BEGIN),
+    makeReport(OP.METADATA, METADATA_BODY),
+    makeReport(OP.SYNC),
+    makeReport(OP.PREPARE),
+    makeReport(OP.BEGIN),
+  ];
+  for (const { off, len } of chunks) reports.push(writePixels(nextFb, off, len));
   reports.push(makeReport(OP.SYNC));
   return reports;
 }

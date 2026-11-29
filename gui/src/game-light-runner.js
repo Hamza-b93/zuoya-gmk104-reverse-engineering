@@ -9,6 +9,7 @@ import { setLighting } from "./lighting.js";
 import { openInterface, USAGE } from "./device.js";
 import { createDota2Provider, dota2ConfigFile, DOTA2_CONFIG_FILENAME } from "./providers/dota2.js";
 import { createCs2Provider, cs2ConfigFile, CS2_CONFIG_FILENAME } from "./providers/cs2.js";
+import { createLeagueProvider, LEAGUE_PORT } from "./providers/league.js";
 
 // The games we can drive lighting from, with their one-time GSI setup info.
 export const GAME_PROVIDERS = {
@@ -31,6 +32,16 @@ export const GAME_PROVIDERS = {
     configPath: (fn) =>
       `<Steam>/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg/${fn}`,
     launchNote: "No launch option needed — CS2 auto-loads the config on start.",
+  },
+  league: {
+    title: "League of Legends",
+    defaultPort: LEAGUE_PORT,
+    createProvider: createLeagueProvider,
+    configFile: () =>
+      "No setup needed — the League client serves live data automatically during a match.",
+    configFilename: "",
+    configPath: () => "(no file needed — works automatically)",
+    launchNote: "Nothing to install. Low-health and in-game cues work; team colors are CS-only.",
   },
 };
 

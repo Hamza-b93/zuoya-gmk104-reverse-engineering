@@ -5,6 +5,7 @@ import os from "node:os";
 import { readFileSync } from "node:fs";
 import { svgFrame, clockSvg, statsSvg, renderSvg, svgToPngDataUrl } from "./render.js";
 import { nowPlayingScene } from "./providers/nowplaying.js";
+import { mprisScene } from "./providers/mpris.js";
 
 const pct = (n) => Math.round(n);
 
@@ -90,6 +91,15 @@ export const WIDGETS = [
     background: "#0b0f17",
     scene() {
       return nowPlayingScene(); // Steam/Lutris game logo, or "Nothing playing"
+    },
+  },
+  {
+    id: "media",
+    name: "Now playing (music)",
+    defaultIntervalMs: 2000,
+    background: "#0b0f17",
+    scene() {
+      return mprisScene(); // MPRIS track via playerctl, or a placeholder
     },
   },
 ];
