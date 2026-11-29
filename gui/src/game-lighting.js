@@ -1,0 +1,89 @@
+// Game-reactive lighting: map a normalized GSI GameState (see src/providers/*)
+// to a lighting patch for setLighting() (src/lighting.js). PURE — state in,
+// patch out, no device or network I/O. The runner applies the latest patch
+// (latest-wins, like the screen stream), so no transient/flash bookkeeping is
+// needed here: a "pulse" is just the Breathing effect; a steady cue is Solid.
+//
+// Effect indices match the renderer's effect catalog (1 = Solid, 2 = Breathing).
+// They are provisional until hardware-verified — the same caveat as the Lighting
+// tab. `gameLightingPatch` never invents fields the GameState didn't carry, so a
+// provider that omits (say) health simply won't trigger the low-health rule.
+
+const EFFECT = { solid: 1, breathing: 2 };
+
+// Byte hues (0-255) for the cues. 0 = red, ~25 ≈ orange, ~150 ≈ azure/blue.
+const HUE = { red: 0, orange: 25, blue: 150, teal: 120 };
+
+// Named target scenes. Each is a full patch so the applied state is deterministic
+// regardless of what was showing before.
+const SCENE = {
+  bomb: { effect: EFFECT.breathing, brightness: 255, speed: 255, hue: HUE.red, sat: 255 },
+  lowHealth: { effect: EFFECT.breathing, brightness: 255, speed: 225, hue: HUE.red, sat: 255 },
+  teamCT: { effect: EFFECT.solid, brightness: 185, speed: 0, hue: HUE.blue, sat: 255 },
+  teamT: { effect: EFFECT.solid, brightness: 185, speed: 0, hue: HUE.orange, sat: 255 },
+  neutral: { effect: EFFECT.solid, brightness: 160, speed: 0, hue: HUE.teal, sat: 180 },
+};
+
+// Rule catalog — also drives the UI so the list and the logic stay in sync.
+// Ordered by priority (first match wins). `when` reads the GameState; `scene`
+// names the SCENE to apply.
+export const GAME_LIGHTING_RULES = [
+  {
+    id: "bomb",
+    label: "Bomb planted → fast red pulse",
+    scene: "bomb",
+    when: (gs) => gs.bomb === "planted",
+  },
+  {
+    id: "lowHealth",
+    label: "Low health → red pulse",
+    scene: "lowHealth",
+    when: (gs, o) => healthPct(gs) != null && healthPct(gs) <= o.lowHealthAt,
+  },
+  {
+    id: "team",
+    label: "Team color (CT blue / T orange)",
+    scene: null, // resolved from gs.team below
+    when: (gs) => gs.team === "CT" || gs.team === "T",
+  },
+  {
+    id: "neutral",
+    label: "In-game default (calm teal)",
+    scene: "neutral",
+    when: (gs) => gs.inGame === true,
+  },
+];
+
+// Health as a 0-100 percentage across providers:
+//  - CS2 reports `health` already 0-100.
+//  - A provider that carries health + maxHealth (e.g. a future Dota HP field)
+//    is normalized here. Anything else yields null (rule won't fire).
+function healthPct(gs) {
+  if (typeof gs.maxHealth === "number" && gs.maxHealth > 0 && typeof gs.health === "number") {
+    return Math.max(0, Math.min(100, (gs.health / gs.maxHealth) * 100));
+  }
+  if (typeof gs.health === "number") return Math.max(0, Math.min(100, gs.health));
+  return null;
+}
+
+// Map a GameState to { patch, rule }:
+//  - Not in a live game (or no player) → { patch: null, rule: "idle" }: the
+//    caller leaves lighting untouched rather than fighting the user's own config.
+//  - Otherwise the first matching rule's scene, with team resolved per side.
+// opts.lowHealthAt is the health% threshold (default 20). opts.enabled lets the
+// caller mask individual rule ids.
+export function gameLightingPatch(gs, opts = {}) {
+  const o = { lowHealthAt: 20, enabled: null, ...opts };
+  if (!gs || gs.inGame !== true || gs.hasPlayer === false) {
+    return { patch: null, rule: "idle" };
+  }
+  for (const rule of GAME_LIGHTING_RULES) {
+    if (o.enabled && !o.enabled.includes(rule.id)) continue;
+    if (!rule.when(gs, o)) continue;
+    const sceneName = rule.id === "team" ? (gs.team === "CT" ? "teamCT" : "teamT") : rule.scene;
+    return { patch: { ...SCENE[sceneName] }, rule: rule.id };
+  }
+  return { patch: null, rule: "idle" };
+}
+
+export const _internal = { SCENE, healthPct };

@@ -23,6 +23,7 @@ export function parseCs2(body) {
     roundPhase: round.phase ?? null,
     mapName: cleanMap(map.name),
     team: player?.team ?? null, // "CT" | "T"
+    bomb: typeof round.bomb === "string" ? round.bomb : null, // "planted"|"exploded"|"defused"
     name: typeof player?.name === "string" ? player.name : null,
     kills: num(ms.kills),
     deaths: num(ms.deaths),
