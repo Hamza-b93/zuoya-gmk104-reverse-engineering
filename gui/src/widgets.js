@@ -6,6 +6,11 @@ import { readFileSync } from "node:fs";
 import { svgFrame, clockSvg, statsSvg, renderSvg, svgToPngDataUrl } from "./render.js";
 import { nowPlayingScene } from "./providers/nowplaying.js";
 import { mprisScene } from "./providers/mpris.js";
+import {
+  notificationsScene,
+  ensureMonitor,
+  stopNotificationMonitor,
+} from "./providers/notifications.js";
 
 const pct = (n) => Math.round(n);
 
@@ -100,6 +105,22 @@ export const WIDGETS = [
     background: "#0b0f17",
     scene() {
       return mprisScene(); // MPRIS track via playerctl, or a placeholder
+    },
+  },
+  {
+    id: "notifications",
+    name: "Notifications",
+    defaultIntervalMs: 1000,
+    background: "#0b0f17",
+    // The dbus-monitor listener runs only while this widget is on screen.
+    onStart() {
+      ensureMonitor();
+    },
+    onStop() {
+      stopNotificationMonitor();
+    },
+    scene() {
+      return notificationsScene(); // latest KDE Plasma / freedesktop notification
     },
   },
 ];

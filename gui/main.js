@@ -51,6 +51,7 @@ import { loadImage, previewDataUrl } from "./src/image.js";
 import { uploadImage } from "./src/screen-device.js";
 import { listWidgets, widgetPreview } from "./src/widgets.js";
 import { WidgetRunner } from "./src/widget-runner.js";
+import { stopNotificationMonitor } from "./src/providers/notifications.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -730,6 +731,7 @@ app.whenReady().then(async () => {
 app.on("before-quit", () => {
   widgetRunner.stop();
   kanataRunner.stop();
+  stopNotificationMonitor(); // kill the dbus-monitor eavesdropper
 });
 
 app.on("window-all-closed", () => {

@@ -34,6 +34,17 @@ export class WidgetRunner {
     this.timer = setInterval(() => this.#tick(), interval);
   }
 
+  // Switch the active widget, firing the optional onStop/onStart lifecycle hooks
+  // (a widget like Notifications uses these to run a background listener only
+  // while it's actually on screen — rendering itself stays side-effect free).
+  #setActive(id) {
+    if (this.activeId === id) return this.#schedule();
+    getWidget(this.activeId)?.onStop?.();
+    this.activeId = id;
+    getWidget(id)?.onStart?.();
+    this.#schedule();
+  }
+
   // Start a single widget (id) or rotation (id='rotate'). rotateMs: cycle period.
   start(id, { rotateMs = 8000 } = {}) {
     this.stop();
@@ -42,17 +53,14 @@ export class WidgetRunner {
     if (this.rotate) {
       const ids = listWidgets().map((w) => w.id);
       let i = 0;
-      this.activeId = ids[0];
-      this.#schedule();
+      this.#setActive(ids[0]);
       this.rotateTimer = setInterval(() => {
         i = (i + 1) % ids.length;
-        this.activeId = ids[i];
-        this.#schedule();
+        this.#setActive(ids[i]);
       }, rotateMs);
     } else {
       if (!getWidget(id)) throw new Error(`unknown widget "${id}"`);
-      this.activeId = id;
-      this.#schedule();
+      this.#setActive(id);
     }
     return this.status;
   }
@@ -62,6 +70,7 @@ export class WidgetRunner {
     clearInterval(this.rotateTimer);
     this.timer = this.rotateTimer = null;
     this.rotate = false;
+    getWidget(this.activeId)?.onStop?.();
     this.activeId = null;
     if (this.stream) {
       this.stream.close();
