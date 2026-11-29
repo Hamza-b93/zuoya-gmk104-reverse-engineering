@@ -67,3 +67,23 @@ export function clampElement(e) {
 
 export const ELEMENT_TYPES = ["text", "time", "date", "field", "meter"];
 export const BINDINGS = ["cpu", "mem", "temp", "uptime"];
+
+// Pick a non-overlapping Y for a newly added meter. Scans downward from the
+// meter's default Y for the first free row, then upward toward the top (so a
+// gap left by a deleted meter gets reused). Only when the whole panel is full
+// does it stack below the lowest meter — off-panel, but never on top of another.
+// NOTE: renderer.js has a mirror of this (it can't import ESM over file://);
+// keep the two in sync. `meter` is the new element; `existing` is the current
+// element list. Returns the Y to use.
+export function placeMeter(existing, meter, { panelH = S, gap = 4 } = {}) {
+  const h = num(meter.h) || 12;
+  const start = num(meter.y);
+  const step = h + gap;
+  const meters = (Array.isArray(existing) ? existing : []).filter((e) => e.type === "meter");
+  const rowsOverlap = (ay, by, bh) => ay < by + bh && by < ay + h;
+  const collides = (y) => meters.some((m) => rowsOverlap(y, num(m.y), num(m.h) || h));
+  for (let y = start; y + h <= panelH; y += step) if (!collides(y)) return y;
+  for (let y = start - step; y >= 0; y -= step) if (!collides(y)) return y;
+  if (meters.length) return Math.max(...meters.map((m) => num(m.y) + (num(m.h) || h))) + gap;
+  return start;
+}

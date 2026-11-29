@@ -2,7 +2,7 @@
 // (snapshot, rasterizer, stream, timers all injected).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { renderLayout, clampElement, ELEMENT_TYPES } from "./src/layout-canvas.js";
+import { renderLayout, clampElement, ELEMENT_TYPES, placeMeter } from "./src/layout-canvas.js";
 import { layoutSnapshot } from "./src/layout-snapshot.js";
 import { LayoutRunner } from "./src/layout-runner.js";
 
@@ -115,4 +115,43 @@ test("double start is rejected; stop clears running", () => {
   runner.start({ schema: { elements: [] } });
   assert.throws(() => runner.start({ schema: { elements: [] } }), /already running/);
   assert.equal(runner.stop().running, false);
+});
+
+test("placeMeter: first meter keeps its default slot", () => {
+  const y = placeMeter([], { type: "meter", y: 100, h: 12 });
+  assert.equal(y, 100);
+});
+
+test("placeMeter: stacks below an existing meter without overlap", () => {
+  const existing = [{ type: "meter", y: 100, h: 12 }];
+  const y = placeMeter(existing, { type: "meter", y: 100, h: 12 });
+  assert.ok(y >= 112, `expected clear of 100+12, got ${y}`);
+});
+
+test("placeMeter: reuses a gap freed by a deleted middle meter", () => {
+  const existing = [
+    { type: "meter", y: 100, h: 12 },
+    { type: "meter", y: 132, h: 12 }, // the one at 116 was deleted
+  ];
+  const y = placeMeter(existing, { type: "meter", y: 100, h: 12 });
+  assert.equal(y, 116);
+});
+
+test("placeMeter: many meters never overlap each other", () => {
+  const els = [];
+  for (let i = 0; i < 15; i++) els.push({ type: "meter", x: 30, y: placeMeter(els, { type: "meter", y: 100, h: 12 }), h: 12 });
+  let overlaps = 0;
+  for (let i = 0; i < els.length; i++)
+    for (let j = i + 1; j < els.length; j++)
+      if (els[i].y < els[j].y + els[j].h && els[j].y < els[i].y + els[i].h) overlaps++;
+  assert.equal(overlaps, 0, "no two meters should overlap");
+});
+
+test("placeMeter: when the panel is full it stacks past the edge, not back onto a meter", () => {
+  // Fill the panel solid from y=0 so no on-panel gap remains.
+  const els = [];
+  for (let y = 0; y + 12 <= 180; y += 12) els.push({ type: "meter", y, h: 12 });
+  const y = placeMeter(els, { type: "meter", y: 100, h: 12 });
+  assert.ok(y >= 180, `expected off-panel placement, got ${y}`);
+  assert.ok(!els.some((m) => y < m.y + m.h && m.y < y + 12), "must not overlap any existing meter");
 });

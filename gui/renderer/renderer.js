@@ -2072,10 +2072,49 @@ async function ensureLayoutEditor() {
   scheduleLayoutPreview();
 }
 
+// Panel is 180px tall; keep newly added meters from landing on top of each other.
+// Mirror of placeMeter() in src/layout-canvas.js — renderer can't import ESM over
+// file://, so keep the two in sync (tests live in test-layout-canvas.js).
+const LAYOUT_PANEL_H = 180;
+const METER_GAP = 4;
+function meterRowsOverlap(ay, ah, by, bh) {
+  return ay < by + bh && by < ay + ah;
+}
+function placeNewElement(type) {
+  const el = { ...LAYOUT_DEFAULTS[type] };
+  if (type !== "meter") return el;
+  const h = el.h ?? 12;
+  const step = h + METER_GAP;
+  const meters = layoutEd.schema.elements.filter((e) => e.type === "meter");
+  const collides = (y) =>
+    meters.some((m) => meterRowsOverlap(y, h, m.y ?? 0, m.h ?? h));
+  // 1) Scan downward from the default slot for the first gap that fits on-panel
+  //    (this also reuses space freed by deleting a meter in the middle).
+  for (let y = el.y; y + h <= LAYOUT_PANEL_H; y += step) {
+    if (!collides(y)) {
+      el.y = y;
+      return el;
+    }
+  }
+  // 2) Scan upward from the default slot toward the top.
+  for (let y = el.y - step; y >= 0; y -= step) {
+    if (!collides(y)) {
+      el.y = y;
+      return el;
+    }
+  }
+  // 3) Panel is full: keep stacking just below the lowest meter (may sit past the
+  //    panel edge) rather than snapping back onto an existing one.
+  if (meters.length) {
+    el.y = Math.max(...meters.map((m) => (m.y ?? 0) + (m.h ?? h))) + METER_GAP;
+  }
+  return el;
+}
+
 document.querySelectorAll("[data-add-el]").forEach((btn) =>
   btn.addEventListener("click", () => {
     const type = btn.dataset.addEl;
-    layoutEd.schema.elements.push({ ...LAYOUT_DEFAULTS[type] });
+    layoutEd.schema.elements.push(placeNewElement(type));
     renderLayoutElements();
     scheduleLayoutPreview();
   })
