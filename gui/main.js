@@ -31,6 +31,8 @@ import { decodeMacros, encodeMacros, macrosByteLength } from "./src/macros.js";
 import { getLighting, setLighting, saveLighting, withLighting } from "./src/lighting.js";
 import { generateKanataConfig } from "./src/kanata.js";
 import { KanataRunner } from "./src/kanata-runner.js";
+import { GameLightRunner, GAME_PROVIDERS } from "./src/game-light-runner.js";
+import { GAME_LIGHTING_RULES } from "./src/game-lighting.js";
 import { captureProfile, applyProfile, slugify } from "./src/profiles.js";
 import { buildBackup, parseBackup } from "./src/backup.js";
 import { buildBaseline, checkBaseline } from "./src/keymap-baseline.js";
@@ -535,6 +537,26 @@ handle("kanata:start", async ({ config }) => {
 });
 handle("kanata:stop", () => kanataRunner.stop());
 handle("kanata:logs", ({ since } = {}) => kanataRunner.read(since ?? 0));
+
+// --- Game-reactive lighting ---
+const gameLightRunner = new GameLightRunner();
+// Static info for the UI: the games we support + the rule catalog.
+handle("gameLight:info", () => ({
+  games: Object.entries(GAME_PROVIDERS).map(([id, g]) => ({
+    id,
+    title: g.title,
+    defaultPort: g.defaultPort,
+    configPath: g.configPath(g.configFilename),
+    launchNote: g.launchNote,
+    configText: g.configFile({ port: g.defaultPort }),
+  })),
+  rules: GAME_LIGHTING_RULES.map((r) => ({ id: r.id, label: r.label })),
+}));
+handle("gameLight:start", ({ game, lowHealthAt, enabled } = {}) =>
+  gameLightRunner.start({ game, lowHealthAt, enabled })
+);
+handle("gameLight:stop", () => gameLightRunner.stop());
+handle("gameLight:status", ({ since } = {}) => gameLightRunner.read(since ?? 0));
 
 // --- Screen widgets (live content) ---
 const widgetRunner = new WidgetRunner();

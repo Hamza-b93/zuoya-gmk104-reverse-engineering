@@ -17,7 +17,7 @@
     "game": "node game-screen.js",
     "game-light": "node game-light.js",
     "widgets": "node screen-widgets.js",
-    "test": "node --test test-screen-codec.js test-image.js test-layout.js test-game.js test-widgets.js test-lighting.js test-profiles.js test-macros.js test-cs2.js test-nowplaying.js test-kanata.js test-permissions.js test-device.js test-backup.js test-keymap-baseline.js test-board.js test-game-lighting.js",
+    "test": "node --test test-screen-codec.js test-image.js test-layout.js test-game.js test-widgets.js test-lighting.js test-profiles.js test-macros.js test-cs2.js test-nowplaying.js test-kanata.js test-permissions.js test-device.js test-backup.js test-keymap-baseline.js test-board.js test-game-lighting.js test-game-light-runner.js",
     "test:screen": "node --test test-screen-codec.js",
     "test:image": "node --test test-image.js",
     "test:layout": "node --test test-layout.js",
@@ -87,6 +87,26 @@
     },
     "appImage": {
       "artifactName": "keeb-control-${version}-${arch}.${ext}"
+    },
+    "snap": {
+      "confinement": "strict",
+      "plugs": [
+        "default",
+        "raw-usb",
+        "hardware-observe"
+      ]
+    },
+    "flatpak": {
+      "runtimeVersion": "23.08",
+      "baseVersion": "23.08",
+      "finishArgs": [
+        "--share=network",
+        "--share=ipc",
+        "--socket=x11",
+        "--socket=wayland",
+        "--device=all",
+        "--filesystem=xdg-run/pipewire-0"
+      ]
     }
   }
 }

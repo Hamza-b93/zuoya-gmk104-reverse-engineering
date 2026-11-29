@@ -46,7 +46,10 @@ test("in-game with no team → neutral", () => {
 test("health/maxHealth is normalized to a percentage", () => {
   // 150/750 = 20% → low health.
   assert.equal(_internal.healthPct({ health: 150, maxHealth: 750 }), 20);
-  assert.equal(gameLightingPatch({ inGame: true, hasPlayer: true, health: 150, maxHealth: 750 }).rule, "lowHealth");
+  assert.equal(
+    gameLightingPatch({ inGame: true, hasPlayer: true, health: 150, maxHealth: 750 }).rule,
+    "lowHealth"
+  );
 });
 
 test("rules can be masked by id", () => {

@@ -36,6 +36,11 @@ contextBridge.exposeInMainWorld("zuoya", {
   lightingRead: () => ipcRenderer.invoke("lighting:read"),
   lightingSet: (patch) => ipcRenderer.invoke("lighting:set", patch),
   lightingSave: () => ipcRenderer.invoke("lighting:save"),
+  // Game-reactive lighting (GSI → lighting patches)
+  gameLightInfo: () => ipcRenderer.invoke("gameLight:info"),
+  gameLightStart: (opts) => ipcRenderer.invoke("gameLight:start", opts),
+  gameLightStop: () => ipcRenderer.invoke("gameLight:stop"),
+  gameLightStatus: (since) => ipcRenderer.invoke("gameLight:status", { since }),
   // Profiles (keymap + lighting snapshots)
   profilesList: () => ipcRenderer.invoke("profiles:list"),
   profilesSave: (name) => ipcRenderer.invoke("profiles:save", { name }),

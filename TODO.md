@@ -11,10 +11,14 @@ Build order chosen by leverage + dependencies. Phases 1–3 reuse subsystems tha
 already exist (GSI providers, live lighting push, Now Playing detection,
 profiles); Phase 4 is the large build and waits until all binding sources are
 finalized so the editor's field picker is complete on day one.
-- [ ] **Phase 1 — Game-reactive lighting.** Map normalized GSI state → a lighting
-      patch over the live push (`src/lighting.js` setLighting + the renderer sim).
-      Rules: low-HP → red pulse, team color, bomb-plant flash. New = a mapping
-      layer + small rules UI; both data source and RGB output already exist.
+- [x] **Phase 1 — Game-reactive lighting.** ✅ built: pure mapper (`src/game-lighting.js`:
+      bomb → red pulse, low-HP → red pulse, team color, in-game default), cs2 `bomb`
+      field, in-process runner (`src/game-light-runner.js`), `game-light.js` CLI, and a
+      **Game lighting** card in the Lighting tab (game picker, low-HP threshold, per-cue
+      toggles, start/stop, live cue readout, one-time GSI setup). Offline-tested
+      (`test-game-lighting.js`, `test-game-light-runner.js`). **Unverified on hardware**:
+      effect-index mapping + that cues read well in real matches. dota2 low-HP needs
+      dota2 to expose health/maxHealth (follow-up); team/bomb are CS2 concepts.
 - [ ] **Phase 2 — Auto-profile switching.** `src/providers/nowplaying.js` already
       detects the running game; wire detection → apply a saved profile, with a
       per-game mapping table. Self-contained reuse of profiles + nowplaying.

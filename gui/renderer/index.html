@@ -281,10 +281,54 @@
             <div id="light-keyboard" class="light-keyboard"></div>
           </div>
           <p class="muted light-note">
-            Changes apply live as you drag, and the preview above simulates them in-app. <strong>Save
-            to keyboard</strong> persists them to flash so they survive a replug. Named effects map to
-            provisional firmware mode indices — if one looks wrong on the real board, use the
-            <strong>Raw index</strong> slider to find the matching mode and tell us the number.
+            Changes apply live as you drag, and the preview above simulates them in-app.
+            <strong>Save to keyboard</strong> persists them to flash so they survive a replug. Named
+            effects map to provisional firmware mode indices — if one looks wrong on the real board,
+            use the <strong>Raw index</strong> slider to find the matching mode and tell us the
+            number.
+          </p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <h2>Game lighting</h2>
+            <div class="controls">
+              <button id="btn-gl-start">Start</button>
+              <button id="btn-gl-stop" class="ghost" disabled>Stop</button>
+            </div>
+          </div>
+          <div id="gl-status" class="status">
+            Drive the RGB from live game state over Game State Integration (GSI). Pick a game, set
+            it up once, then Start.
+          </div>
+          <div class="gl-grid">
+            <label class="slider-row">
+              <span class="slider-label">Game</span>
+              <select id="gl-game"></select>
+            </label>
+            <label class="slider-row">
+              <span class="slider-label">Low-health threshold <em id="gl-lowhp-val">20</em>%</span>
+              <input id="gl-lowhp" type="range" min="1" max="100" value="20" />
+            </label>
+          </div>
+          <fieldset class="gl-rules">
+            <legend class="muted">Active cues (priority order)</legend>
+            <div id="gl-rule-list"></div>
+          </fieldset>
+          <div class="gl-live">
+            <span class="muted">Current cue:</span> <strong id="gl-rule">—</strong>
+          </div>
+          <details class="gl-setup">
+            <summary>One-time GSI setup for this game</summary>
+            <p class="muted" id="gl-setup-note"></p>
+            <p class="muted">Save this file at:</p>
+            <pre id="gl-setup-path" class="gl-pre"></pre>
+            <pre id="gl-setup-cfg" class="gl-pre"></pre>
+          </details>
+          <p class="muted light-note">
+            Cues map live match state to the lighting above. When you’re not in a live game the
+            board is left on your own settings. Effect indices are provisional until
+            hardware-verified, same as the RGB panel.
           </p>
         </section>
       </div>

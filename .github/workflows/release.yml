@@ -1,7 +1,12 @@
 name: Release (Linux packages)
 
-# Build AppImage, Snap and Flatpak when a version tag is pushed (e.g. v0.1.0),
-# and attach them to the GitHub Release. Can also be run manually.
+# Build the AppImage, Snap and Flatpak and publish them to a GitHub Release.
+# Each format builds in its own job so one failing format doesn't hide the
+# others, and every job uploads whatever it produced. A final job gathers the
+# artifacts and attaches them to a DRAFT release (stays private until you click
+# Publish).
+#
+# Trigger: push a version tag (e.g. v0.1.3), or run manually (workflow_dispatch).
 on:
   push:
     tags: ["v*"]
@@ -10,52 +15,118 @@ on:
 permissions:
   contents: write
 
+defaults:
+  run:
+    working-directory: gui
+
 jobs:
-  linux:
+  appimage:
+    name: AppImage
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: gui
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-
-      # node-hid rebuilds a native addon for Electron and needs these dev headers.
+          cache: npm
+          cache-dependency-path: gui/package-lock.json
+      # node-hid builds a native addon and needs these dev headers.
       - name: Install native build deps
         run: |
           sudo apt-get update
           sudo apt-get install -y libusb-1.0-0-dev libudev-dev pkg-config build-essential
-
-      # Snap + Flatpak build tooling (AppImage needs none of this).
-      - name: Install packaging tooling
-        run: |
-          sudo snap install snapcraft --classic || true
-          sudo apt-get install -y flatpak flatpak-builder || true
-          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo || true
-          flatpak install --user -y flathub org.freedesktop.Platform//23.08 org.freedesktop.Sdk//23.08 || true
-
       - name: Install deps
-        run: npm ci || npm install
-
-      # AppImage is the reliable one; snap/flatpak are best-effort and won't fail the job.
+        run: npm ci
       - name: Build AppImage
-        run: npm run dist
+        run: npx electron-builder --linux AppImage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appimage
+          path: gui/dist/*.AppImage
+          if-no-files-found: error
 
-      - name: Build Snap + Flatpak (best effort)
-        run: npx electron-builder --linux snap flatpak || echo "snap/flatpak build skipped or failed — see log"
+  snap:
+    name: Snap
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: gui/package-lock.json
+      - name: Install native build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libusb-1.0-0-dev libudev-dev pkg-config build-essential
+      - name: Install snapcraft
+        run: sudo snap install snapcraft --classic
+      - name: Install deps
+        run: npm ci
+      # Host build mode avoids needing LXD/multipass inside the runner.
+      - name: Build Snap
+        env:
+          SNAPCRAFT_BUILD_ENVIRONMENT: host
+        run: npx electron-builder --linux snap
+      - uses: actions/upload-artifact@v4
+        with:
+          name: snap
+          path: gui/dist/*.snap
+          if-no-files-found: error
 
+  flatpak:
+    name: Flatpak
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: gui/package-lock.json
+      - name: Install native build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libusb-1.0-0-dev libudev-dev pkg-config build-essential \
+            flatpak flatpak-builder elfutils
+      # The runtime/SDK/base versions here must match build.flatpak in
+      # gui/package.json (runtimeVersion / baseVersion = 23.08).
+      - name: Install Flatpak runtime, SDK and Electron base
+        run: |
+          flatpak remote-add --if-not-exists --user flathub https://flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user -y flathub \
+            org.freedesktop.Platform//23.08 \
+            org.freedesktop.Sdk//23.08 \
+            org.electronjs.Electron2.BaseApp//23.08
+      - name: Install deps
+        run: npm ci
+      - name: Build Flatpak
+        run: npx electron-builder --linux flatpak
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flatpak
+          path: gui/dist/*.flatpak
+          if-no-files-found: error
+
+  release:
+    name: Publish draft release
+    needs: [appimage, snap, flatpak]
+    if: always() && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      # Gather whatever each build job uploaded. A format that failed simply
+      # contributes nothing; the release still goes out with the rest.
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: List collected artifacts
+        working-directory: ${{ github.workspace }}
+        run: find artifacts -type f -printf '%p  (%s bytes)\n' || true
       - name: Publish a DRAFT GitHub Release with the artifacts
         uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
         with:
           name: "Keeb Control ${{ github.ref_name }}"
-          draft: true            # stays private until you click Publish on GitHub
+          draft: true
           generate_release_notes: true
-          files: |
-            gui/dist/*.AppImage
-            gui/dist/*.snap
-            gui/dist/*.flatpak
+          files: artifacts/**/*
           fail_on_unmatched_files: false

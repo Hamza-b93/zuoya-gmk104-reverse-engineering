@@ -29,8 +29,13 @@ document.querySelectorAll(".tab").forEach((tab) =>
     if (view === "keymap") ensureLayout();
     if (view === "macros") ensureMacros();
     if (view === "kanata") ensureKanata();
-    if (view === "lighting") ensureLighting();
-    else stopLightAnim();
+    if (view === "lighting") {
+      ensureLighting();
+      ensureGameLight();
+    } else {
+      stopLightAnim();
+      stopGamePoll();
+    }
     if (view === "profiles") ensureProfiles();
     if (view === "widgets") ensureWidgets();
   })
@@ -1159,6 +1164,110 @@ $("btn-light-save").addEventListener("click", () =>
     const res = await window.zuoya.lightingSave();
     if (!res.ok) return setStatus($("light-status"), res.error, "err");
     setStatus($("light-status"), "Saved to keyboard flash — survives a replug.", "ok");
+  })
+);
+
+// ---------- Game lighting ----------
+const gameLight = { loaded: false, games: [], poll: null, seq: 0 };
+
+async function ensureGameLight() {
+  if (!gameLight.loaded) {
+    const res = await window.zuoya.gameLightInfo();
+    if (!res.ok) return setStatus($("gl-status"), res.error, "err");
+    gameLight.loaded = true;
+    gameLight.games = res.data.games;
+
+    $("gl-game").innerHTML = gameLight.games
+      .map((g) => `<option value="${g.id}">${g.title}</option>`)
+      .join("");
+    $("gl-rule-list").innerHTML = res.data.rules
+      .map(
+        (r) =>
+          `<label class="gl-rule"><input type="checkbox" class="gl-rule-cb" value="${r.id}" checked /> ${r.label}</label>`
+      )
+      .join("");
+    reflectGameSetup();
+  }
+  // Re-sync running state every time the tab is opened (it may have been started
+  // earlier and kept running while another tab was shown).
+  const st = await window.zuoya.gameLightStatus(0);
+  if (st.ok) {
+    glRunningUI(st.data.running);
+    $("gl-rule").textContent = st.data.rule ?? "—";
+    gameLight.seq = st.data.seq;
+    if (st.data.running) startGamePoll();
+  }
+}
+
+function reflectGameSetup() {
+  const g = gameLight.games.find((x) => x.id === $("gl-game").value) ?? gameLight.games[0];
+  if (!g) return;
+  $("gl-setup-note").textContent = g.launchNote;
+  $("gl-setup-path").textContent = g.configPath;
+  $("gl-setup-cfg").textContent = g.configText;
+}
+$("gl-game").addEventListener("change", reflectGameSetup);
+$("gl-lowhp").addEventListener("input", (e) => {
+  $("gl-lowhp-val").textContent = e.target.value;
+});
+
+function glEnabledRules() {
+  return [...document.querySelectorAll(".gl-rule-cb")].filter((c) => c.checked).map((c) => c.value);
+}
+
+function glRunningUI(running) {
+  $("btn-gl-start").disabled = running;
+  $("btn-gl-stop").disabled = !running;
+  $("gl-game").disabled = running;
+}
+
+function startGamePoll() {
+  stopGamePoll();
+  gameLight.poll = setInterval(async () => {
+    const res = await window.zuoya.gameLightStatus(gameLight.seq);
+    if (!res.ok) return;
+    const st = res.data;
+    gameLight.seq = st.seq;
+    $("gl-rule").textContent = st.rule ?? "—";
+    if (!st.running) {
+      glRunningUI(false);
+      stopGamePoll();
+    }
+    if (st.lastError) setStatus($("gl-status"), st.lastError, "err");
+  }, 1000);
+}
+function stopGamePoll() {
+  if (gameLight.poll) clearInterval(gameLight.poll);
+  gameLight.poll = null;
+}
+
+$("btn-gl-start").addEventListener("click", () =>
+  withBusy($("btn-gl-start"), async () => {
+    const res = await window.zuoya.gameLightStart({
+      game: $("gl-game").value,
+      lowHealthAt: Number($("gl-lowhp").value),
+      enabled: glEnabledRules(),
+    });
+    if (!res.ok) return setStatus($("gl-status"), res.error, "err");
+    gameLight.seq = 0;
+    glRunningUI(true);
+    setStatus(
+      $("gl-status"),
+      `Listening for ${$("gl-game").value.toUpperCase()} on port ${res.data.port}. Start a match.`,
+      "ok"
+    );
+    startGamePoll();
+  })
+);
+
+$("btn-gl-stop").addEventListener("click", () =>
+  withBusy($("btn-gl-stop"), async () => {
+    const res = await window.zuoya.gameLightStop();
+    stopGamePoll();
+    glRunningUI(false);
+    $("gl-rule").textContent = "—";
+    if (!res.ok) return setStatus($("gl-status"), res.error, "err");
+    setStatus($("gl-status"), "Stopped. Your own lighting is unchanged.", "ok");
   })
 );
 
