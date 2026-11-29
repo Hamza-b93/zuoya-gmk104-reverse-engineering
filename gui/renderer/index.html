@@ -234,7 +234,14 @@
           <div class="light-grid">
             <div class="light-controls">
               <label class="slider-row">
-                <span class="slider-label">Effect <em id="effect-val">0</em></span>
+                <span class="slider-label">Effect <em id="effect-mode-name">—</em></span>
+                <select id="effect-mode"></select>
+              </label>
+              <label class="slider-row effect-advanced">
+                <span class="slider-label">
+                  Raw index <em id="effect-val">0</em>
+                  <span class="muted">firmware mode — provisional until hardware-verified</span>
+                </span>
                 <input id="effect" type="range" min="0" max="40" value="0" />
               </label>
               <label class="slider-row">
@@ -244,6 +251,13 @@
               <label class="slider-row">
                 <span class="slider-label">Speed <em id="speed-val">0</em></span>
                 <input id="speed" type="range" min="0" max="255" value="0" />
+              </label>
+              <label class="slider-row">
+                <span class="slider-label">Color <em id="light-hex">#000000</em></span>
+                <div class="color-pick-row">
+                  <input id="light-color" type="color" value="#000000" />
+                  <span class="muted">pick a color — sets hue &amp; saturation below</span>
+                </div>
               </label>
               <label class="slider-row">
                 <span class="slider-label">Hue <em id="hue-val">0</em></span>
@@ -259,10 +273,18 @@
               <span class="muted">color preview</span>
             </div>
           </div>
+          <div class="light-preview">
+            <div class="light-preview-head">
+              <span class="muted">Live preview — simulated in-app</span>
+              <span id="light-preview-note" class="muted"></span>
+            </div>
+            <div id="light-keyboard" class="light-keyboard"></div>
+          </div>
           <p class="muted light-note">
-            Changes apply live as you drag. <strong>Save to keyboard</strong> persists them to flash
-            so they survive a replug. Effect is a firmware mode index — step through it to find the
-            modes your board has.
+            Changes apply live as you drag, and the preview above simulates them in-app. <strong>Save
+            to keyboard</strong> persists them to flash so they survive a replug. Named effects map to
+            provisional firmware mode indices — if one looks wrong on the real board, use the
+            <strong>Raw index</strong> slider to find the matching mode and tell us the number.
           </p>
         </section>
       </div>

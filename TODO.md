@@ -4,7 +4,31 @@ Parking lot for work scoped but not yet started. The committed roadmap lives in
 [`docs/09-roadmap.md`](docs/09-roadmap.md); this file is the short "what's next"
 queue so nothing gets lost between sessions.
 
-_Last updated: 2026-11-26._
+_Last updated: 2026-11-29._
+
+## Next up — screen layouts + gaming (phased, agreed 2026-11-29)
+Build order chosen by leverage + dependencies. Phases 1–3 reuse subsystems that
+already exist (GSI providers, live lighting push, Now Playing detection,
+profiles); Phase 4 is the large build and waits until all binding sources are
+finalized so the editor's field picker is complete on day one.
+- [ ] **Phase 1 — Game-reactive lighting.** Map normalized GSI state → a lighting
+      patch over the live push (`src/lighting.js` setLighting + the renderer sim).
+      Rules: low-HP → red pulse, team color, bomb-plant flash. New = a mapping
+      layer + small rules UI; both data source and RGB output already exist.
+- [ ] **Phase 2 — Auto-profile switching.** `src/providers/nowplaying.js` already
+      detects the running game; wire detection → apply a saved profile, with a
+      per-game mapping table. Self-contained reuse of profiles + nowplaying.
+- [ ] **Phase 3 — League Live Client Data provider** (`localhost:2999`) behind the
+      existing provider interface; feeds both screen stats and Phase 1 reactive
+      lighting. Generalize the provider contract so future games are drop-in.
+- [ ] **Phase 4 — Custom screen layout editor.** User-designed 180×180 layouts:
+      a JSON schema `{ background, intervalMs, elements:[{type,x,y,w,h,binding,
+      style}] }` + a `renderLayout(schema, snapshot)` that reuses the existing
+      SVG→raster→stream path + a drag canvas editor + property panel, saved like
+      profiles. Element types: text, clock/date, meter, sparkline, image, icon,
+      data-bound field. Bindings: static · system (cpu/mem/temp/uptime) · provider
+      field (cs2/dota2/league/nowplaying). Caveat: on-device refresh rate still
+      unmeasured — pair busy layouts with partial-region updates (see A6 below).
 
 ## Recently done
 - **RGB + profiles (A4)** — ✅ built: VIA lighting panel (effect / brightness /

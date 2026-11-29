@@ -510,6 +510,77 @@ button:disabled {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+.effect-advanced {
+  opacity: 0.85;
+}
+.effect-advanced .slider-label .muted {
+  font-size: 10.5px;
+  font-weight: 400;
+}
+.slider-row select {
+  width: 100%;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 7px 9px;
+  font: inherit;
+}
+.color-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.color-pick-row input[type="color"] {
+  width: 46px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: none;
+  cursor: pointer;
+}
+#light-hex {
+  font-family: ui-monospace, monospace;
+  text-transform: uppercase;
+}
+
+/* ---------- lighting live preview ---------- */
+.light-preview {
+  margin-top: 22px;
+}
+.light-preview-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+.light-preview-head .muted {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+#light-preview-note {
+  text-transform: none;
+  letter-spacing: 0;
+}
+.light-keyboard {
+  position: relative;
+  background: #0a0c10;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.light-keyboard .led {
+  position: absolute;
+  border-radius: 5px;
+  background: #000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  transition: box-shadow 0.04s linear;
+}
+
 .light-note {
   margin: 16px 0 0;
   line-height: 1.6;

@@ -30,6 +30,7 @@ document.querySelectorAll(".tab").forEach((tab) =>
     if (view === "macros") ensureMacros();
     if (view === "kanata") ensureKanata();
     if (view === "lighting") ensureLighting();
+    else stopLightAnim();
     if (view === "profiles") ensureProfiles();
     if (view === "widgets") ensureWidgets();
   })
@@ -851,17 +852,15 @@ $("btn-kanata-save").addEventListener("click", () =>
 
 // ---------- Lighting ----------
 const LIGHT_FIELDS = ["effect", "brightness", "speed", "hue", "sat"];
-const lighting = { loaded: false, debounce: null };
+const lighting = { loaded: false, debounce: null, effectIndex: 0 };
 
-// HSV(0-255 each) -> CSS rgb(), for the color-preview swatch. Value is pinned to
-// full so the swatch shows hue/sat even when the keyboard brightness is low.
-function hsvToCss(h, s) {
-  const H = (h / 255) * 360,
-    S = s / 255,
-    V = 1;
-  const c = V * S,
+// --- color math (all hue/sat/val in 0..1) -----------------------------------
+function hsvToRgb(h, s, v) {
+  h = ((h % 1) + 1) % 1; // wrap
+  const H = h * 360,
+    c = v * s,
     x = c * (1 - Math.abs(((H / 60) % 2) - 1)),
-    m = V - c;
+    m = v - c;
   const [r, g, b] =
     H < 60
       ? [c, x, 0]
@@ -874,8 +873,204 @@ function hsvToCss(h, s) {
             : H < 300
               ? [x, 0, c]
               : [c, 0, x];
-  const to = (n) => Math.round((n + m) * 255);
-  return `rgb(${to(r)}, ${to(g)}, ${to(b)})`;
+  return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+}
+function hsvCss(h, s, v) {
+  const [r, g, b] = hsvToRgb(h, s, v);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+function rgbToHsv(r, g, b) {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b),
+    d = max - min;
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h /= 6;
+    if (h < 0) h += 1;
+  }
+  return [h, max ? d / max : 0, max];
+}
+// Swatch/preview helper: hue+sat bytes at a given value (0..1). Value pinned full
+// by default so the color identity shows even when keyboard brightness is low.
+function hsvToCss(h, s, v = 1) {
+  return hsvCss(h / 255, s / 255, v);
+}
+
+// --- effect catalog ----------------------------------------------------------
+// Each effect maps a firmware mode `index` to an in-app simulator `led(c, k, t)`
+// returning a CSS color for one key. Indices follow the conventional QMK
+// RGB-Matrix ordering and are PROVISIONAL until confirmed on hardware (the raw
+// index slider stays available to probe the board's real modes). `c` carries the
+// live controls {h, s, v in 0..1, speed 0..1, w, h}; `k` is a key {cx, cy, rnd,
+// order}; `t` is seconds.
+const EFFECTS = [
+  { index: 1, name: "Solid color", animated: false, led: (c) => hsvCss(c.h, c.s, c.v) },
+  {
+    index: 2,
+    name: "Breathing",
+    animated: true,
+    led: (c, k, t) => {
+      const b = 0.12 + 0.88 * (0.5 + 0.5 * Math.sin(t * (0.5 + c.speed * 3)));
+      return hsvCss(c.h, c.s, c.v * b);
+    },
+  },
+  {
+    index: 3,
+    name: "Gradient (static)",
+    animated: false,
+    led: (c, k) => hsvCss(c.h + (k.cx / c.w) * 0.5, c.s, c.v),
+  },
+  {
+    index: 4,
+    name: "Rainbow wave",
+    animated: true,
+    led: (c, k, t) => hsvCss(k.cx / c.w - t * (0.05 + c.speed * 0.5), c.s, c.v),
+  },
+  {
+    index: 5,
+    name: "Spectrum cycle",
+    animated: true,
+    led: (c, k, t) => hsvCss(t * (0.03 + c.speed * 0.3), c.s, c.v),
+  },
+  {
+    index: 6,
+    name: "Swirl",
+    animated: true,
+    led: (c, k, t) => {
+      const ang = Math.atan2(k.cy - c.h2, k.cx - c.w2) / (2 * Math.PI);
+      return hsvCss(ang + t * (0.04 + c.speed * 0.4), c.s, c.v);
+    },
+  },
+  {
+    index: 7,
+    name: "Reactive ripple",
+    animated: true,
+    led: (c, k, t) => {
+      const d = Math.hypot(k.cx - c.w2, k.cy - c.h2);
+      const phase = t * (1 + c.speed * 6) - d * 0.5;
+      const p = Math.max(0, Math.sin(phase));
+      return hsvCss(c.h, c.s, c.v * (0.1 + 0.9 * p * p));
+    },
+  },
+  {
+    index: 8,
+    name: "Raindrops",
+    animated: true,
+    led: (c, k, t) => {
+      // Each key drifts through its own sine, offset by a stable random phase.
+      const p = 0.5 + 0.5 * Math.sin(t * (0.6 + c.speed * 3) + k.rnd * Math.PI * 2);
+      const lit = Math.max(0, (p - 0.55) / 0.45); // only the top ~45% lights up
+      const hue = c.s < 0.05 ? k.rnd : c.h; // white sat -> random hues
+      return hsvCss(hue, Math.max(c.s, 0.6), c.v * lit);
+    },
+  },
+];
+const EFFECT_BY_INDEX = new Map(EFFECTS.map((e) => [e.index, e]));
+function effectFor(index) {
+  return EFFECT_BY_INDEX.get(index) ?? EFFECTS[0]; // unknown index -> solid fallback
+}
+
+// --- preview keyboard --------------------------------------------------------
+const PREVIEW_UNIT = 26; // px per 1u in the preview (smaller than the editor's)
+const lightPreview = { built: false, leds: [], raf: null, start: 0, w2: 0, h2: 0 };
+
+function buildLightPreview() {
+  if (lightPreview.built || !state.layout) return;
+  const host = $("light-keyboard");
+  const { width, height, keys } = state.layout;
+  host.style.width = `${width * PREVIEW_UNIT + 20}px`;
+  host.style.height = `${height * PREVIEW_UNIT + 20}px`;
+  host.innerHTML = "";
+  lightPreview.leds = [];
+  let seed = 1;
+  for (const k of keys) {
+    const el = document.createElement("div");
+    el.className = "led";
+    el.style.left = `${k.x * PREVIEW_UNIT}px`;
+    el.style.top = `${k.y * PREVIEW_UNIT}px`;
+    el.style.width = `${k.w * PREVIEW_UNIT - 3}px`;
+    el.style.height = `${k.h * PREVIEW_UNIT - 3}px`;
+    host.appendChild(el);
+    // Deterministic per-key pseudo-random, stable across frames.
+    const rnd = Math.abs(Math.sin(seed++ * 12.9898) * 43758.5453) % 1;
+    lightPreview.leds.push({
+      el,
+      cx: k.x + k.w / 2,
+      cy: k.y + k.h / 2,
+      rnd,
+    });
+  }
+  lightPreview.w2 = width / 2;
+  lightPreview.h2 = height / 2;
+  lightPreview.built = true;
+}
+
+function renderPreviewFrame() {
+  const eff = effectFor(lighting.effectIndex);
+  const c = {
+    h: Number($("hue").value) / 255,
+    s: Number($("sat").value) / 255,
+    v: Number($("brightness").value) / 255,
+    speed: Number($("speed").value) / 255,
+    w: state.layout.width,
+    h2: lightPreview.h2,
+    w2: lightPreview.w2,
+  };
+  const t = (performance.now() - lightPreview.start) / 1000;
+  for (const led of lightPreview.leds) {
+    led.el.style.background = eff.led(c, led, t);
+  }
+  $("light-preview-note").textContent = eff.animated
+    ? `${eff.name} — animated`
+    : `${eff.name} — static`;
+}
+
+function startLightAnim() {
+  buildLightPreview();
+  if (!lightPreview.built || lightPreview.raf != null) return;
+  lightPreview.start = performance.now();
+  const tick = () => {
+    renderPreviewFrame();
+    lightPreview.raf = requestAnimationFrame(tick);
+  };
+  lightPreview.raf = requestAnimationFrame(tick);
+}
+function stopLightAnim() {
+  if (lightPreview.raf != null) cancelAnimationFrame(lightPreview.raf);
+  lightPreview.raf = null;
+}
+
+// --- effect dropdown + color picker wiring -----------------------------------
+function buildEffectMenu() {
+  const sel = $("effect-mode");
+  if (sel.options.length) return;
+  sel.innerHTML = EFFECTS.map((e) => `<option value="${e.index}">${e.name}</option>`).join("");
+}
+function setEffectIndex(index, { pushLive } = {}) {
+  lighting.effectIndex = index;
+  $("effect").value = index;
+  $("effect-val").textContent = index;
+  const eff = effectFor(index);
+  $("effect-mode").value = String(index);
+  $("effect-mode-name").textContent = eff.name;
+  if (pushLive) pushLight("effect", index);
+}
+// Reflect current hue/sat into the swatch, the color picker and its hex label.
+function syncColorInputs() {
+  const h = Number($("hue").value),
+    s = Number($("sat").value);
+  const css = hsvToCss(h, s);
+  $("light-swatch").style.background = css;
+  const [r, g, b] = hsvToRgb(h / 255, s / 255, 1);
+  const hex = "#" + [r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("");
+  $("light-color").value = hex;
+  $("light-hex").textContent = hex.toUpperCase();
 }
 
 function reflectLight(values) {
@@ -884,10 +1079,14 @@ function reflectLight(values) {
     $(f).value = values[f];
     $(`${f}-val`).textContent = values[f];
   }
-  $("light-swatch").style.background = hsvToCss(Number($("hue").value), Number($("sat").value));
+  if (values.effect != null) setEffectIndex(Number(values.effect));
+  syncColorInputs();
 }
 
 async function ensureLighting() {
+  buildEffectMenu();
+  if (await ensureLayout()) buildLightPreview();
+  startLightAnim();
   if (lighting.loaded) return;
   lighting.loaded = true;
   // Try to load current values, but a disconnected board shouldn't block the UI.
@@ -900,24 +1099,51 @@ async function ensureLighting() {
   }
 }
 
-// Push one field live as the slider moves (debounced so we don't flood HID).
+// Push a field to hardware, debounced so we don't flood HID.
+function pushLight(field, value, label) {
+  clearTimeout(lighting.debounce);
+  lighting.debounce = setTimeout(async () => {
+    const res = await window.zuoya.lightingSet({ [field]: value });
+    if (!res.ok) setStatus($("light-status"), res.error, "err");
+    else setStatus($("light-status"), label ?? `Set ${field} → ${value} (live).`, "ok");
+  }, 60);
+}
+
+// Push one field live as the slider moves.
 function wireLightSlider(field) {
   const input = $(field);
   input.addEventListener("input", () => {
     $(`${field}-val`).textContent = input.value;
-    if (field === "hue" || field === "sat") {
-      $("light-swatch").style.background = hsvToCss(Number($("hue").value), Number($("sat").value));
-    }
-    clearTimeout(lighting.debounce);
-    lighting.debounce = setTimeout(async () => {
-      const patch = { [field]: Number(input.value) };
-      const res = await window.zuoya.lightingSet(patch);
-      if (!res.ok) setStatus($("light-status"), res.error, "err");
-      else setStatus($("light-status"), `Set ${field} → ${input.value} (live).`, "ok");
-    }, 60);
+    if (field === "effect") setEffectIndex(Number(input.value));
+    if (field === "hue" || field === "sat") syncColorInputs();
+    pushLight(field, Number(input.value));
   });
 }
 LIGHT_FIELDS.forEach(wireLightSlider);
+
+// Named-effect dropdown.
+$("effect-mode").addEventListener("change", (e) => {
+  setEffectIndex(Number(e.target.value), { pushLive: true });
+});
+
+// Color picker -> hue & saturation (brightness stays its own control).
+$("light-color").addEventListener("input", (e) => {
+  const hex = e.target.value;
+  const r = parseInt(hex.slice(1, 3), 16),
+    g = parseInt(hex.slice(3, 5), 16),
+    b = parseInt(hex.slice(5, 7), 16);
+  const [h, s] = rgbToHsv(r, g, b);
+  const hue = Math.round(h * 255),
+    sat = Math.round(s * 255);
+  $("hue").value = hue;
+  $("hue-val").textContent = hue;
+  $("sat").value = sat;
+  $("sat-val").textContent = sat;
+  syncColorInputs();
+  pushLight("hue", hue);
+  // Coalesced with the hue push above; send sat right after.
+  setTimeout(() => window.zuoya.lightingSet({ sat }), 80);
+});
 
 $("btn-light-read").addEventListener("click", () =>
   withBusy($("btn-light-read"), async () => {
