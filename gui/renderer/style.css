@@ -1143,3 +1143,15 @@ button.ghost:hover {
   border-color: var(--accent);
   filter: none;
 }
+
+.widget-opt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.widget-opt input {
+  accent-color: var(--accent);
+}

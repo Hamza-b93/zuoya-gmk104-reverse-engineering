@@ -84,4 +84,7 @@ contextBridge.exposeInMainWorld("zuoya", {
   widgetsStatus: () => ipcRenderer.invoke("widgets:status"),
   widgetsStart: (id) => ipcRenderer.invoke("widgets:start", { id }),
   widgetsStop: () => ipcRenderer.invoke("widgets:stop"),
+  // App settings
+  settingsGet: () => ipcRenderer.invoke("settings:get"),
+  settingsSet: (patch) => ipcRenderer.invoke("settings:set", patch),
 });

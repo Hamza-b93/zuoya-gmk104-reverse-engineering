@@ -5,12 +5,15 @@ import { ScreenStream } from "./screen-stream.js";
 import { getWidget, listWidgets, renderWidget } from "./widgets.js";
 
 export class WidgetRunner {
-  constructor() {
+  // `statusBar` is an optional callback returning the current keyboard status to
+  // overlay (or null for none); called each tick so the bar reflects live state.
+  constructor({ statusBar } = {}) {
     this.stream = null;
     this.timer = null;
     this.rotateTimer = null;
     this.activeId = null;
     this.rotate = false;
+    this.statusBar = statusBar ?? null;
   }
 
   get status() {
@@ -20,7 +23,7 @@ export class WidgetRunner {
   async #tick() {
     if (!this.activeId) return;
     try {
-      this.stream.push(await renderWidget(this.activeId));
+      this.stream.push(await renderWidget(this.activeId, { statusBar: this.statusBar?.() }));
     } catch (e) {
       this.onError?.(e);
     }

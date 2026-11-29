@@ -11,6 +11,7 @@ import {
   ensureMonitor,
   stopNotificationMonitor,
 } from "./providers/notifications.js";
+import { withStatusBar } from "./providers/keyboard-status.js";
 
 const pct = (n) => Math.round(n);
 
@@ -129,11 +130,18 @@ export function getWidget(id) {
   return WIDGETS.find((w) => w.id === id) ?? null;
 }
 
+// Build a widget's inner SVG, optionally overlaying the keyboard status bar.
+// `statusBar` is a normalized keyboardStatus() object, or null/undefined for no
+// bar — passed in by the caller so rendering stays side-effect free.
+function widgetInner(w, statusBar) {
+  return withStatusBar(w.scene(), statusBar);
+}
+
 // Render a widget to a 180x180 RGB888 buffer right now.
-export function renderWidget(id) {
+export function renderWidget(id, { statusBar } = {}) {
   const w = getWidget(id);
   if (!w) throw new Error(`unknown widget "${id}"`);
-  return renderSvg(svgFrame(w.scene(), { background: w.background }));
+  return renderSvg(svgFrame(widgetInner(w, statusBar), { background: w.background }));
 }
 
 export function listWidgets() {
@@ -141,8 +149,8 @@ export function listWidgets() {
 }
 
 // A PNG data URL of a widget's current frame, for in-GUI previews.
-export function widgetPreview(id) {
+export function widgetPreview(id, { statusBar } = {}) {
   const w = getWidget(id);
   if (!w) throw new Error(`unknown widget "${id}"`);
-  return svgToPngDataUrl(svgFrame(w.scene(), { background: w.background }));
+  return svgToPngDataUrl(svgFrame(widgetInner(w, statusBar), { background: w.background }));
 }

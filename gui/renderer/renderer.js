@@ -1852,6 +1852,8 @@ async function ensureWidgets() {
   if (widgets.loaded) return reflectWidgetStatus();
   const res = await window.zuoya.widgetsList();
   if (!res.ok) return setStatus($("widget-status"), res.error, "err");
+  const settings = await window.zuoya.settingsGet();
+  if (settings.ok) $("opt-status-bar").checked = !!settings.data.keyboardStatusBar;
   const grid = $("widget-grid");
   grid.innerHTML = "";
   // The built-in widgets, plus a "rotate" tile.
@@ -1893,6 +1895,23 @@ $("btn-widget-stop").addEventListener("click", async () => {
   if (!res.ok) return setStatus($("widget-status"), res.error, "err");
   widgets.active = null;
   reflectWidgetStatus(res.data);
+});
+
+// Re-render every card thumbnail (e.g. after toggling the status bar on/off).
+function refreshWidgetThumbs() {
+  for (const card of document.querySelectorAll("#widget-grid .widget-tile")) {
+    if (card.dataset.id === "rotate") continue;
+    loadWidgetThumb(
+      card.dataset.id,
+      card.querySelector("img"),
+      card.querySelector(".widget-preview span")
+    );
+  }
+}
+
+$("opt-status-bar").addEventListener("change", async (e) => {
+  await window.zuoya.settingsSet({ keyboardStatusBar: e.target.checked });
+  refreshWidgetThumbs(); // live widget (if running) picks it up on its next tick
 });
 
 async function reflectWidgetStatus(status) {

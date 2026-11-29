@@ -52,6 +52,7 @@ import { uploadImage } from "./src/screen-device.js";
 import { listWidgets, widgetPreview } from "./src/widgets.js";
 import { WidgetRunner } from "./src/widget-runner.js";
 import { stopNotificationMonitor } from "./src/providers/notifications.js";
+import { keyboardStatus } from "./src/providers/keyboard-status.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -708,10 +709,38 @@ handle("layout:start", async () => {
 handle("layout:stop", () => layoutRunner.stop());
 handle("layout:status", () => layoutRunner.status);
 
+// --- App settings (small JSON in userData; read synchronously for the render
+// tick, saved async on change). ---
+const settingsFile = () => join(app.getPath("userData"), "settings.json");
+let settings = { keyboardStatusBar: false };
+function loadSettings() {
+  try {
+    settings = { ...settings, ...JSON.parse(readFileSync(settingsFile(), "utf8")) };
+  } catch {
+    /* no file yet — defaults */
+  }
+}
+async function saveSettings() {
+  await mkdir(app.getPath("userData"), { recursive: true });
+  await writeFile(settingsFile(), JSON.stringify(settings, null, 2));
+}
+handle("settings:get", () => settings);
+handle("settings:set", async (patch) => {
+  settings = { ...settings, ...(patch ?? {}) };
+  await saveSettings();
+  return settings;
+});
+
+// The keyboard status to overlay on widgets, or null when the bar is off.
+function currentStatusBar() {
+  if (!settings.keyboardStatusBar) return null;
+  return keyboardStatus(summarizeConnection(describe()));
+}
+
 // --- Screen widgets (live content) ---
-const widgetRunner = new WidgetRunner();
+const widgetRunner = new WidgetRunner({ statusBar: currentStatusBar });
 handle("widgets:list", () => listWidgets());
-handle("widgets:preview", ({ id }) => widgetPreview(id));
+handle("widgets:preview", ({ id }) => widgetPreview(id, { statusBar: currentStatusBar() }));
 handle("widgets:status", () => widgetRunner.status);
 handle("widgets:start", ({ id }) => {
   gifPlayer.stop(); // free the screen from any GIF first
@@ -721,6 +750,7 @@ handle("widgets:start", ({ id }) => {
 handle("widgets:stop", () => widgetRunner.stop());
 
 app.whenReady().then(async () => {
+  loadSettings();
   await loadSavedBoard();
   createWindow();
   app.on("activate", () => {
