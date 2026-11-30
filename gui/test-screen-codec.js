@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import {
   PIXEL_BYTES,
-  SCREEN_SIZE,
+  PIXEL_COUNT,
   imageToReports,
   buildFramebuffer,
   withChecksum,
@@ -19,7 +19,7 @@ const reference = readFileSync(CAPTURE, "utf8")
   .map((line) => Buffer.from(line.split("\t")[1].trim(), "hex"));
 
 function solid(r, g, b) {
-  const rgb = Buffer.alloc(SCREEN_SIZE * SCREEN_SIZE * 3);
+  const rgb = Buffer.alloc(PIXEL_COUNT * 3);
   for (let i = 0; i < rgb.length; i += 3) rgb.set([r, g, b], i);
   return rgb;
 }
@@ -75,6 +75,6 @@ test("RGB565 is encoded big-endian for primary and extreme colours", () => {
   }
 });
 
-test("rejects an image that is not 180x180 RGB888", () => {
+test("rejects an image that is not 240x135 RGB888", () => {
   assert.throws(() => buildFramebuffer(Buffer.alloc(10)), /expected/);
 });

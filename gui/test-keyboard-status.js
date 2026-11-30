@@ -89,6 +89,6 @@ test("withStatusBar: composes the bar on top of the scene", () => {
   assert.ok(out.indexOf("scene") < out.indexOf("USB"), "bar is drawn last (on top)");
 });
 
-test("BAR_H is a sane strip height for a 180px panel", () => {
+test("BAR_H is a sane strip height for a 240x135 panel", () => {
   assert.ok(BAR_H > 0 && BAR_H <= 24);
 });

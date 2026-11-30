@@ -3,7 +3,7 @@
 // uploading, only the most recent queued frame is kept, so a fast data source
 // never backs up a queue of stale frames.
 //
-// A full 180x180 frame is ~1177 HID reports; USB HID caps near 1 report/ms, so
+// A full 240x135 frame is ~1177 HID reports; USB HID caps near 1 report/ms, so
 // expect ~1-1.5 s per frame. Fine for clocks and game stats (slow-changing),
 // not for video. `delayMs` is the inter-report delay (keep it small for streaming).
 import { openInterface, USAGE } from "./device.js";
@@ -30,7 +30,7 @@ export class ScreenStream {
     return this;
   }
 
-  // Queue a 180x180 RGB888 frame. Returns immediately; the newest frame wins.
+  // Queue a 240x135 RGB888 frame. Returns immediately; the newest frame wins.
   push(rgb) {
     if (this.closed) throw new Error("ScreenStream is closed");
     this.pending = rgb;

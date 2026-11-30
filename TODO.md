@@ -127,7 +127,7 @@ Related:
       Live Client Data** (localhost:2999), a **media / now-playing** widget (MPRIS
       on Linux), and **desktop notifications** on the screen. Same render→stream
       pipeline; no new hardware deps.
-- [ ] **GIF animation + preview (A3)** — animated GIF upload to the 180×180
+- [ ] **GIF animation + preview (A3)** — animated GIF upload to the 240×135
       panel plus a live preview canvas in the screen tab.
 - [ ] **Partial-region screen updates (A6)** — use the protocol's arbitrary
       offset writes so only changed regions stream, cutting per-frame bytes.

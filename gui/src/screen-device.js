@@ -4,7 +4,7 @@ import { imageToReports } from "./screen.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// Upload a 180x180 RGB888 image (Uint8Array, row-major, top-left origin) to the screen.
+// Upload a 240x135 RGB888 image (Uint8Array, row-major, top-left origin) to the screen.
 export async function uploadImage(rgb, { delayMs = 10 } = {}) {
   const reports = imageToReports(rgb);
   const hid = openInterface(USAGE.SCREEN);

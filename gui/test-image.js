@@ -1,13 +1,13 @@
 // Offline check of the image decoder (no keyboard needed): a known image decodes to
-// 180x180 RGB888 that the screen codec accepts and encodes to the right colors.
+// 240x135 RGB888 that the screen codec accepts and encodes to the right colors.
 // Run:  node --test test-image.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import { loadImage } from "./src/image.js";
-import { SCREEN_SIZE, buildFramebuffer, imageToReports } from "./src/screen.js";
+import { PIXEL_COUNT, buildFramebuffer, imageToReports } from "./src/screen.js";
 
-const RGB_BYTES = SCREEN_SIZE * SCREEN_SIZE * 3;
+const RGB_BYTES = PIXEL_COUNT * 3;
 
 // A solid-color PNG of arbitrary size, to prove decode + resize + format handling.
 function solidPng(r, g, b, w = 64, h = 40) {
@@ -16,11 +16,11 @@ function solidPng(r, g, b, w = 64, h = 40) {
     .toBuffer();
 }
 
-test("decodes and resizes an off-size PNG to exactly 180x180 RGB888", async () => {
+test("decodes and resizes an off-size PNG to exactly 240x135 RGB888", async () => {
   const rgb = await loadImage(await solidPng(10, 20, 30));
   assert.equal(rgb.length, RGB_BYTES);
   // Solid input stays solid after resize; spot-check a few pixels.
-  for (const p of [0, 1234, SCREEN_SIZE * SCREEN_SIZE - 1]) {
+  for (const p of [0, 1234, PIXEL_COUNT - 1]) {
     assert.deepEqual([rgb[p * 3], rgb[p * 3 + 1], rgb[p * 3 + 2]], [10, 20, 30], `pixel ${p}`);
   }
 });

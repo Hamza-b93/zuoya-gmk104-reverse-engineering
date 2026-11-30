@@ -1,4 +1,4 @@
-// Upload an image file to the GMK104 180x180 color screen.
+// Upload an image file to the GMK104 240x135 color screen.
 // Usage: node upload-image.js <path> [--fit cover|contain] [--bg '#rrggbb'] [--delay ms]
 import { loadImage } from "./src/image.js";
 import { uploadImage } from "./src/screen-device.js";
@@ -20,7 +20,7 @@ function parseArgs(argv) {
 }
 
 const USAGE = `Usage: node upload-image.js <image> [--fit cover|contain] [--bg '#rrggbb'] [--delay ms]
-  --fit cover    (default) fill the 180x180 square, cropping overflow
+  --fit cover    (default) fill the 240x135 frame, cropping overflow
   --fit contain  fit the whole image, letterboxing with --bg
   --bg '#000000' background/letterbox color
   --delay 10     ms between HID reports (lower = faster, raise if the upload stalls)`;
@@ -35,7 +35,7 @@ async function main() {
   }
 
   const { path, opts } = parsed;
-  console.log(`Decoding ${path} -> 180x180 (${opts.fit})...`);
+  console.log(`Decoding ${path} -> 240x135 (${opts.fit})...`);
   const rgb = await loadImage(path, opts);
 
   console.log("Uploading to screen (close the Windows tool / Wine first if open)...");

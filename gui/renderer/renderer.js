@@ -1942,7 +1942,7 @@ async function reflectWidgetStatus(status) {
   } else {
     setStatus(
       $("widget-status"),
-      "Live content streamed to the 180×180 panel. Start one and leave it running."
+      "Live content streamed to the 240×135 panel. Start one and leave it running."
     );
   }
 }
@@ -1996,13 +1996,13 @@ const LAYOUT_FIELDS = {
   ],
 };
 const LAYOUT_DEFAULTS = {
-  text: { type: "text", x: 90, y: 90, text: "Text", size: 16, color: "#e6ecf5" },
-  time: { type: "time", x: 90, y: 42, size: 24, color: "#e6ecf5" },
-  date: { type: "date", x: 90, y: 64, size: 12, color: "#8aa0bd" },
+  text: { type: "text", x: 120, y: 100, text: "Text", size: 16, color: "#e6ecf5" },
+  time: { type: "time", x: 120, y: 46, size: 24, color: "#e6ecf5" },
+  date: { type: "date", x: 120, y: 68, size: 12, color: "#8aa0bd" },
   field: {
     type: "field",
-    x: 90,
-    y: 90,
+    x: 120,
+    y: 100,
     binding: "cpu",
     prefix: "",
     suffix: "",
@@ -2011,8 +2011,8 @@ const LAYOUT_DEFAULTS = {
   },
   meter: {
     type: "meter",
-    x: 30,
-    y: 100,
+    x: 20,
+    y: 108,
     w: 120,
     h: 12,
     binding: "cpu",
@@ -2091,10 +2091,10 @@ async function ensureLayoutEditor() {
   scheduleLayoutPreview();
 }
 
-// Panel is 180px tall; keep newly added meters from landing on top of each other.
+// Panel is 135px tall; keep newly added meters from landing on top of each other.
 // Mirror of placeMeter() in src/layout-canvas.js — renderer can't import ESM over
 // file://, so keep the two in sync (tests live in test-layout-canvas.js).
-const LAYOUT_PANEL_H = 180;
+const LAYOUT_PANEL_H = 135;
 const METER_GAP = 4;
 function meterRowsOverlap(ay, ah, by, bh) {
   return ay < by + bh && by < ay + ah;

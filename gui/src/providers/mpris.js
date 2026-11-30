@@ -6,7 +6,7 @@
 // installed, just yields a friendly placeholder scene instead of throwing.
 import { execFileSync } from "node:child_process";
 import { svgFrame, text, escapeXml } from "../render.js";
-import { SCREEN_SIZE as S } from "../screen.js";
+import { SCREEN_WIDTH as W, SCREEN_HEIGHT as H } from "../screen.js";
 
 // We ask playerctl for tab-separated fields so parsing is trivial and robust to
 // spaces in titles. Order: status, artist, title, art URL.
@@ -56,20 +56,20 @@ function fit(s, max) {
 export function mprisSvg(info) {
   if (info && info.missing) {
     return (
-      text(S / 2, S / 2 - 8, "No media", { size: 22, weight: 700 }) +
-      text(S / 2, S / 2 + 16, "install playerctl", { size: 12, fill: "#8aa0bd" })
+      text(W / 2, H / 2 - 6, "No media", { size: 20, weight: 700 }) +
+      text(W / 2, H / 2 + 14, "install playerctl", { size: 12, fill: "#8aa0bd" })
     );
   }
   if (!info) {
-    return text(S / 2, S / 2, "Nothing playing", { size: 18, fill: "#8aa0bd" });
+    return text(W / 2, H / 2, "Nothing playing", { size: 18, fill: "#8aa0bd" });
   }
   const icon = STATUS_ICON[info.status] ?? "";
   const accent = info.status === "Playing" ? "#5b9dff" : "#8aa0bd";
   return (
-    text(S / 2, 34, "NOW PLAYING", { size: 11, fill: "#8aa0bd", weight: 700 }) +
-    `<text x="${S / 2}" y="86" font-family="sans-serif" font-size="34" fill="${accent}" text-anchor="middle">${escapeXml(icon)}</text>` +
-    text(S / 2, 128, fit(info.title ?? "—", 18), { size: 17, weight: 700 }) +
-    text(S / 2, 152, fit(info.artist ?? "", 22), { size: 13, fill: "#b8c4d6" })
+    text(W / 2, 18, "NOW PLAYING", { size: 11, fill: "#8aa0bd", weight: 700 }) +
+    `<text x="${W / 2}" y="60" font-family="sans-serif" font-size="30" fill="${accent}" text-anchor="middle">${escapeXml(icon)}</text>` +
+    text(W / 2, 88, fit(info.title ?? "—", 30), { size: 16, weight: 700 }) +
+    text(W / 2, 112, fit(info.artist ?? "", 36), { size: 13, fill: "#b8c4d6" })
   );
 }
 

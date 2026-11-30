@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseGsi, dota2ConfigFile } from "./src/providers/dota2.js";
 import { renderGameStats, gameStatsSvg, svgFrame, escapeXml } from "./src/render.js";
-import { PIXEL_BYTES, SCREEN_SIZE, buildFramebuffer, imageToReports } from "./src/screen.js";
+import { PIXEL_BYTES, PIXEL_COUNT, buildFramebuffer, imageToReports } from "./src/screen.js";
 
 // --- GSI parser ---
 test("parses a playing-player payload (flat player object)", () => {
@@ -53,13 +53,13 @@ test("escapeXml neutralizes markup in dynamic text", () => {
   assert.equal(escapeXml('<hero> & "you"'), "&lt;hero&gt; &amp; &quot;you&quot;");
 });
 
-test("svgFrame is a 180x180 document", () => {
+test("svgFrame is a 240x135 document", () => {
   const svg = svgFrame(gameStatsSvg({ title: "PA", kills: 1, deaths: 0, assists: 2 }));
-  assert.match(svg, /width="180" height="180"/);
+  assert.match(svg, /width="240" height="135"/);
   assert.match(svg, /1\/0\/2/);
 });
 
-test("renderGameStats produces a codec-ready 180x180 RGB888 frame", async () => {
+test("renderGameStats produces a codec-ready 240x135 RGB888 frame", async () => {
   const rgb = await renderGameStats({
     title: "INVOKER",
     kills: 12,
@@ -67,9 +67,9 @@ test("renderGameStats produces a codec-ready 180x180 RGB888 frame", async () => 
     assists: 7,
     sub: "in game",
   });
-  assert.equal(rgb.length, SCREEN_SIZE * SCREEN_SIZE * 3);
+  assert.equal(rgb.length, PIXEL_COUNT * 3);
   // Feeds the screen codec and yields a full upload sequence.
   assert.equal(buildFramebuffer(rgb).length, 0x10000);
   assert.equal(imageToReports(rgb).length, 1177);
-  assert.ok(PIXEL_BYTES === SCREEN_SIZE * SCREEN_SIZE * 2);
+  assert.ok(PIXEL_BYTES === PIXEL_COUNT * 2);
 });

@@ -1,4 +1,4 @@
-// Screen widgets: each renders a 180x180 RGB888 frame from host data, on an
+// Screen widgets: each renders a 240x135 RGB888 frame from host data, on an
 // interval. The screen has no RTC/sensors, so everything is computed on the PC
 // and streamed. Pure-ish (data from node:os / sysfs); no device I/O here.
 import os from "node:os";
@@ -137,7 +137,7 @@ function widgetInner(w, statusBar) {
   return withStatusBar(w.scene(), statusBar);
 }
 
-// Render a widget to a 180x180 RGB888 buffer right now.
+// Render a widget to a 240x135 RGB888 buffer right now.
 export function renderWidget(id, { statusBar } = {}) {
   const w = getWidget(id);
   if (!w) throw new Error(`unknown widget "${id}"`);

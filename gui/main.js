@@ -174,7 +174,7 @@ handle("via:handshake", () =>
 // Open a file dialog; return the chosen path (no decode yet).
 handle("screen:pickFile", async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
-    title: "Pick an image for the 180×180 screen",
+    title: "Pick an image for the 240×135 screen",
     properties: ["openFile"],
     filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif", "bmp"] }],
   });
@@ -182,7 +182,7 @@ handle("screen:pickFile", async () => {
   return { canceled: false, path: filePaths[0] };
 });
 
-// Render the exact 180×180 as a PNG data URL (what the panel will show).
+// Render the exact 240×135 as a PNG data URL (what the panel will show).
 handle("screen:preview", ({ path, fit = "cover", background = "#000000" }) =>
   previewDataUrl(path, { fit, background })
 );

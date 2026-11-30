@@ -28,7 +28,7 @@ its `OLED_ON_OFF` / `OLED MODE SET` keycodes). It is **not** a firmware or keyma
 - The custom-screen data (`DefaultData/e_ScreenCustom1_0.json`, `…2_0.json`) stores the
   image as a **per-pixel RGB bitmap** (`Red`/`Green`/`Blue`/`Flag` per pixel) — i.e. the
   display is a **color TFT**, not a monochrome OLED, despite VIA calling it "OLED".
-- Pixel count in the default canvas: **32,400 px**, which factors cleanly as **180 × 180**
+- Pixel count in the default canvas: **32,400 px**, which factors cleanly as **180 × 180** (the vendor's square default) or **240 × 135** (the landscape panel size reported for the GMK81)
   (square) — the most likely panel size (the only other common fit is 240 × 135 / 16:9).
 - Upload transport: **raw USB-HID** (`HidD_SetOutputReport`, `HidP_GetUsages`). The exact
   report/command format was not reversed here (not needed for the goals); it would be a

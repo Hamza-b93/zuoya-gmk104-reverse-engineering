@@ -12,7 +12,7 @@ import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, basename } from "node:path";
 import { text, escapeXml } from "../render.js";
-import { SCREEN_SIZE as S } from "../screen.js";
+import { SCREEN_WIDTH as W, SCREEN_HEIGHT as H } from "../screen.js";
 
 // ---------- pure parsers ----------
 
@@ -206,25 +206,25 @@ function artDataUri(path) {
 export function nowPlayingSvg(info) {
   if (!info) {
     return (
-      text(S / 2, S / 2 - 6, "Nothing playing", { size: 18, weight: 700, fill: "#8a97ab" }) +
-      text(S / 2, S / 2 + 18, "Steam / Lutris", { size: 12, fill: "#4a5568" })
+      text(W / 2, H / 2 - 6, "Nothing playing", { size: 18, weight: 700, fill: "#8a97ab" }) +
+      text(W / 2, H / 2 + 18, "Steam / Lutris", { size: 12, fill: "#4a5568" })
     );
   }
   const tag = info.source === "steam" ? "STEAM" : "LUTRIS";
   const accent = info.source === "steam" ? "#66c0f4" : "#ff9900";
   const uri = artDataUri(info.artPath);
-  const badge = text(S / 2, S - 12, `▶ ${tag}`, { size: 11, weight: 700, fill: accent });
+  const badge = text(W / 2, H - 6, `▶ ${tag}`, { size: 11, weight: 700, fill: accent });
 
   if (uri) {
     // Logo fills the frame; the name is intentionally omitted (logo, not text).
     return (
-      `<image href="${uri}" x="8" y="14" width="${S - 16}" height="130" preserveAspectRatio="xMidYMid meet"/>` +
+      `<image href="${uri}" x="8" y="8" width="${W - 16}" height="${H - 26}" preserveAspectRatio="xMidYMid meet"/>` +
       badge
     );
   }
   // No art on disk: fall back to the game's name.
-  const name = info.name.length > 16 ? info.name.slice(0, 15) + "…" : info.name;
-  return text(S / 2, S / 2, escapeXml(name), { size: 22, weight: 700, fill: "#e6ecf5" }) + badge;
+  const name = info.name.length > 22 ? info.name.slice(0, 21) + "…" : info.name;
+  return text(W / 2, H / 2, escapeXml(name), { size: 22, weight: 700, fill: "#e6ecf5" }) + badge;
 }
 
 // What a screen widget calls each tick.

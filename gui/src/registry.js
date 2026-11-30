@@ -26,7 +26,7 @@ export const KNOWN_KEYBOARDS = [
     vendorId: 0x320f,
     productIds: { 0x5055: "wired (USB)", 0x5088: "2.4GHz dongle" },
     via: "ZUOYA-GMK104-USB.json",
-    notes: "Fully supported: keymap read/write, 180x180 RGB565 screen upload.",
+    notes: "Fully supported: keymap read/write, 240x135 RGB565 screen upload.",
   },
   // Add more boards here. A board is a candidate for this app if it exposes a
   // VIA interface (usage page 0xFF60); the screen tool additionally needs a

@@ -63,7 +63,7 @@ test("XML in text is escaped", () => {
 
 test("clampElement keeps coordinates on the panel", () => {
   assert.deepEqual(clampElement({ x: -5, y: 999, type: "text" }).x, 0);
-  assert.equal(clampElement({ x: 300, y: 10 }).x, 180);
+  assert.equal(clampElement({ x: 300, y: 10 }).x, 240);
   assert.ok(ELEMENT_TYPES.includes("meter"));
 });
 
@@ -150,8 +150,8 @@ test("placeMeter: many meters never overlap each other", () => {
 test("placeMeter: when the panel is full it stacks past the edge, not back onto a meter", () => {
   // Fill the panel solid from y=0 so no on-panel gap remains.
   const els = [];
-  for (let y = 0; y + 12 <= 180; y += 12) els.push({ type: "meter", y, h: 12 });
+  for (let y = 0; y + 12 <= 135; y += 12) els.push({ type: "meter", y, h: 12 });
   const y = placeMeter(els, { type: "meter", y: 100, h: 12 });
-  assert.ok(y >= 180, `expected off-panel placement, got ${y}`);
+  assert.ok(y >= 135, `expected off-panel placement, got ${y}`);
   assert.ok(!els.some((m) => y < m.y + m.h && m.y < y + 12), "must not overlap any existing meter");
 });

@@ -1,5 +1,5 @@
 // User-designed screen layouts: render a layout schema + a data snapshot into
-// the inner SVG for a 180x180 screen frame. PURE (schema + data in, SVG out) so
+// the inner SVG for a 240x135 screen frame. PURE (schema + data in, SVG out) so
 // it's unit-testable; the live data snapshot is gathered separately
 // (layoutSnapshot) and the runner streams the result.
 //
@@ -13,7 +13,7 @@
 // Bindings (keys on the snapshot): cpu, mem, temp, uptime (plus any extra the
 // caller puts on the snapshot). Unknown bindings render blank, never throw.
 import { text, escapeXml } from "./render.js";
-import { SCREEN_SIZE as S } from "./screen.js";
+import { SCREEN_WIDTH, SCREEN_HEIGHT } from "./screen.js";
 
 const num = (v, d = 0) => (Number.isFinite(Number(v)) ? Number(v) : d);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -60,9 +60,9 @@ export function renderLayout(schema, snapshot = {}) {
   return elements.map((e) => el(e, snapshot)).join("");
 }
 
-// Clamp an element's geometry into the 180x180 panel (used by the editor).
+// Clamp an element's geometry into the 240x135 panel (used by the editor).
 export function clampElement(e) {
-  return { ...e, x: clamp(num(e.x), 0, S), y: clamp(num(e.y), 0, S) };
+  return { ...e, x: clamp(num(e.x), 0, SCREEN_WIDTH), y: clamp(num(e.y), 0, SCREEN_HEIGHT) };
 }
 
 export const ELEMENT_TYPES = ["text", "time", "date", "field", "meter"];
@@ -75,7 +75,7 @@ export const BINDINGS = ["cpu", "mem", "temp", "uptime"];
 // NOTE: renderer.js has a mirror of this (it can't import ESM over file://);
 // keep the two in sync. `meter` is the new element; `existing` is the current
 // element list. Returns the Y to use.
-export function placeMeter(existing, meter, { panelH = S, gap = 4 } = {}) {
+export function placeMeter(existing, meter, { panelH = SCREEN_HEIGHT, gap = 4 } = {}) {
   const h = num(meter.h) || 12;
   const start = num(meter.y);
   const step = h + gap;

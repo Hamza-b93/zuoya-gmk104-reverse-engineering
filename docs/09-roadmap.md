@@ -25,7 +25,7 @@ hardware feature stays intact. This is the host-side "compatibility layer."
    scaffold; detects the `kanata` binary and `/dev/uinput`). Generator offline-tested
    (`test-kanata.js`); running kanata (process management) is a follow-up. This is the no-flash path
    to layers/combos/tap-hold the stock firmware can't do.
-2. **Screen upload** — drag-drop an image/GIF, preview at **180×180**, push it using the
+2. **Screen upload** — drag-drop an image/GIF, preview at **240×135**, push it using the
    protocol in [08-screen-protocol.md](08-screen-protocol.md) (`0xFF1C`, interface 3). The device write
    path and orientation are verified; image decoding is still to do.
 3. **RGB / lighting** — global effect, brightness, speed, and color over VIA channel 3 (read path
@@ -137,7 +137,7 @@ route.** That is what makes B "safely flashable" rather than a soldering job.
   a test unit, get basic matrix typing + RGB. (2.4G not yet; BLE/wired only.)
 - **B2 — screen driver**: disassemble the stock firmware's display-init (find the panel controller,
   SPI pins, init commands — same method that recovered the matrix GPIOs), then write a **Zephyr
-  display driver** for the 180×180 RGB565 panel. We already know its resolution/format.
+  display driver** for the 240×135 RGB565 panel. We already know its resolution/format.
 - **B3 — config coexistence**: expose **ZMK Studio** (and optionally a VIA-compatible endpoint) so
   it's configurable by the same class of tools as stock — ideally by **Track A's GUI** too.
 - **B4 — 2.4G research spike**: attempt to RE + reimplement the Acrox RF link. High risk; may end in

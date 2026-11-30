@@ -1,7 +1,7 @@
 # Keyboard status indicators on the screen
 
 Goal: show the **keyboard's own** status — connection type, battery %, and RF
-signal strength — on the 180×180 panel, visible across *all* widget screens,
+signal strength — on the 240×135 panel, visible across *all* widget screens,
 not just a custom layout.
 
 ## Why a status bar (not only Custom-layout bindings)
@@ -13,7 +13,7 @@ composited over every widget, with an opt-in toggle. Exposing the same fields as
 Custom-layout bindings is a cheap fast-follow for people who want to design their
 own screen, but it is not the main path.
 
-The panel is 180×180, so the bar is a ~16px top strip: connection label, a
+The panel is 240×135, so the bar is a ~16px top strip: connection label, a
 battery glyph + %, and signal bars — no room for more.
 
 ## The three stats are not equal

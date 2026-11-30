@@ -1,8 +1,10 @@
 // Screen (usage page 0xFF1C) image codec for the GMK104 color panel.
 // Pure functions only: no device I/O. Protocol reference: docs/08-screen-protocol.md.
 
-export const SCREEN_SIZE = 180;
-export const PIXEL_BYTES = SCREEN_SIZE * SCREEN_SIZE * 2; // 64 800 displayed bytes
+export const SCREEN_WIDTH = 240;
+export const SCREEN_HEIGHT = 135;
+export const PIXEL_COUNT = SCREEN_WIDTH * SCREEN_HEIGHT; // 32 400 pixels
+export const PIXEL_BYTES = PIXEL_COUNT * 2; // 64 800 displayed bytes
 export const FRAMEBUFFER_BYTES = 0x10000; // padded; bytes past PIXEL_BYTES are not displayed
 
 const REPORT_ID = 0x04;
@@ -17,7 +19,7 @@ const OP = {
   WRITE_PIXELS: 0x21,
 };
 
-// Metadata body (report bytes 4..63) captured for a still 180x180 image; constant for stills.
+// Metadata body (report bytes 4..63) captured for a still image; constant for stills.
 const METADATA_BODY = Buffer.from(
   "30000000000104020001ffffff0000000000000000000000ff000000000000ff000902ff000101061506032511260064000000000000000000000000",
   "hex"
@@ -38,14 +40,13 @@ function makeReport(opcode, body = Buffer.alloc(0)) {
   return withChecksum(report);
 }
 
-// Convert packed RGB888 (180*180*3 bytes, row-major) to a 65 536-byte RGB565-BE framebuffer.
+// Convert packed RGB888 (240*135*3 bytes, row-major) to a 65 536-byte RGB565-BE framebuffer.
 export function buildFramebuffer(rgb) {
-  const pixels = SCREEN_SIZE * SCREEN_SIZE;
-  if (rgb.length !== pixels * 3) {
-    throw new Error(`expected ${pixels * 3} RGB bytes, got ${rgb.length}`);
+  if (rgb.length !== PIXEL_COUNT * 3) {
+    throw new Error(`expected ${PIXEL_COUNT * 3} RGB bytes, got ${rgb.length}`);
   }
   const fb = Buffer.alloc(FRAMEBUFFER_BYTES);
-  for (let p = 0; p < pixels; p++) {
+  for (let p = 0; p < PIXEL_COUNT; p++) {
     const r = rgb[p * 3];
     const g = rgb[p * 3 + 1];
     const b = rgb[p * 3 + 2];

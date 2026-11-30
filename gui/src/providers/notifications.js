@@ -1,6 +1,6 @@
 // KDE Plasma / freedesktop desktop-notifications widget. Mirrors whatever the
 // last notification sent to org.freedesktop.Notifications (KDE Plasma, GNOME,
-// Dunst… all speak this) onto the 180x180 panel.
+// Dunst… all speak this) onto the 240x135 panel.
 //
 // We can't *own* org.freedesktop.Notifications (Plasma already does), so we
 // eavesdrop the session bus with `dbus-monitor`, which prints every Notify
@@ -12,7 +12,7 @@
 // is missing the widget just shows a friendly placeholder instead of throwing.
 import { spawn } from "node:child_process";
 import { text } from "../render.js";
-import { SCREEN_SIZE as S } from "../screen.js";
+import { SCREEN_WIDTH as W, SCREEN_HEIGHT as H } from "../screen.js";
 
 // How long a notification stays on the panel before the widget goes idle.
 export const NOTIFY_TTL_MS = 60_000;
@@ -133,26 +133,26 @@ export function wrapText(s, max = 20, maxLines = 3) {
 export function notificationsSvg(n) {
   if (!n) {
     return (
-      text(S / 2, S / 2 - 6, "No notifications", { size: 16, fill: "#8aa0bd", weight: 700 }) +
-      text(S / 2, S / 2 + 16, "waiting for KDE Plasma", { size: 11, fill: "#5a6a82" })
+      text(W / 2, H / 2 - 6, "No notifications", { size: 16, fill: "#8aa0bd", weight: 700 }) +
+      text(W / 2, H / 2 + 14, "waiting for KDE Plasma", { size: 11, fill: "#5a6a82" })
     );
   }
   const app = String(n.app || "Notification")
-    .slice(0, 22)
+    .slice(0, 40)
     .toUpperCase();
-  const summary = wrapText(n.summary, 18, 2);
-  const body = wrapText(n.body, 26, 4 - summary.length);
-  let svg = text(S / 2, 22, app, { size: 11, fill: "#5b9dff", weight: 700 });
-  svg += `<rect x="18" y="30" width="${S - 36}" height="2" fill="#223047"/>`;
-  let y = 58;
+  const summary = wrapText(n.summary, 24, 2);
+  const body = wrapText(n.body, 34, summary.length >= 2 ? 2 : 3);
+  let svg = text(W / 2, 18, app, { size: 11, fill: "#5b9dff", weight: 700 });
+  svg += `<rect x="18" y="26" width="${W - 36}" height="2" fill="#223047"/>`;
+  let y = 50;
   for (const line of summary) {
-    svg += text(S / 2, y, line, { size: 17, weight: 700 });
-    y += 24;
+    svg += text(W / 2, y, line, { size: 16, weight: 700 });
+    y += 22;
   }
-  y += 2;
+  y += 4;
   for (const line of body) {
-    svg += text(S / 2, y, line, { size: 12, fill: "#b8c4d6" });
-    y += 18;
+    svg += text(W / 2, y, line, { size: 12, fill: "#b8c4d6" });
+    y += 16;
   }
   return svg;
 }

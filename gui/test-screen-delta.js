@@ -6,14 +6,14 @@ import {
   buildReports,
   buildDeltaReports,
   changedChunks,
-  SCREEN_SIZE as S,
+  PIXEL_COUNT,
 } from "./src/screen.js";
 
 const WRITE_PIXELS = 0x21;
 
 function solid(r, g, b) {
-  const rgb = Buffer.alloc(S * S * 3);
-  for (let i = 0; i < S * S; i++) {
+  const rgb = Buffer.alloc(PIXEL_COUNT * 3);
+  for (let i = 0; i < PIXEL_COUNT; i++) {
     rgb[i * 3] = r;
     rgb[i * 3 + 1] = g;
     rgb[i * 3 + 2] = b;

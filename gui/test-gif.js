@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import sharp from "sharp";
 import { clampDelay, decodeGifFrames } from "./src/gif.js";
 import { GifPlayer } from "./src/gif-player.js";
-import { SCREEN_SIZE as S } from "./src/screen.js";
+import { PIXEL_COUNT } from "./src/screen.js";
 
 test("clampDelay floors and defaults", () => {
   assert.equal(clampDelay(0), 100); // 0 → default
@@ -29,7 +29,7 @@ test("decodeGifFrames on a still image yields one screen-sized frame", async () 
     const { frames, count, animated } = await decodeGifFrames(path);
     assert.equal(count, 1);
     assert.equal(animated, false);
-    assert.equal(frames[0].rgb.length, S * S * 3);
+    assert.equal(frames[0].rgb.length, PIXEL_COUNT * 3);
   } finally {
     unlinkSync(path);
   }

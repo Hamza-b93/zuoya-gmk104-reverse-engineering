@@ -84,7 +84,7 @@ differs in detail, the flasher needs small adjustments, or you fall back to the 
   8×15 matrix and key positions are already in the JSON.
 
 ### 4. The OLED screen — out of scope
-- Color TFT (~180×180), proprietary HID upload, no ZMK driver anywhere. Leave it dark for
+- Color TFT (~240×135 landscape), proprietary HID upload, no ZMK driver anywhere. Leave it dark for
   a first bring-up; a driver is a separate RE project — see [`04-screen-image-tool.md`](04-screen-image-tool.md).
 
 ### 5. Battery / misc
@@ -109,7 +109,7 @@ long-term outlook differs sharply:
 
 ### The screen — possible, but a separate sub-project
 - ZMK **does** have a display subsystem (Zephyr display driver + LVGL; it already drives
-  SSD1306 / Nice!View). The GMK104's panel is a **~180×180 color TFT**, almost certainly an
+  SSD1306 / Nice!View). The GMK104's panel is a **~240×135 color TFT**, almost certainly an
   SPI controller of the ST7789 / GC9A01 class — so a driver path exists.
 - Required work: (1) **teardown** to identify the exact controller + its SPI/DC/RESET/
   backlight pins, (2) use or write a **Zephyr display driver** + devicetree wiring, (3) ZMK

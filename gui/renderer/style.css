@@ -213,9 +213,9 @@ button:disabled {
   background: #16233a;
 }
 .preview-wrap {
-  width: 180px;
-  height: 180px;
-  flex: 0 0 180px;
+  width: 240px;
+  height: 135px;
+  flex: 0 0 240px;
   border-radius: 8px;
   overflow: hidden;
   background: #000;
@@ -225,8 +225,8 @@ button:disabled {
   box-shadow: inset 0 0 0 1px var(--border);
 }
 .preview {
-  width: 180px;
-  height: 180px;
+  width: 240px;
+  height: 135px;
   image-rendering: pixelated;
   display: block;
 }
@@ -723,8 +723,8 @@ button:disabled {
   justify-items: center;
 }
 .layout-preview {
-  width: 180px;
-  height: 180px;
+  width: 240px;
+  height: 135px;
   border-radius: 10px;
   border: 1px solid var(--border);
   image-rendering: pixelated;

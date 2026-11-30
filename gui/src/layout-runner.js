@@ -1,5 +1,5 @@
 // Streams a user-designed layout to the screen on an interval: render schema +
-// live snapshot -> SVG -> 180x180 RGB888 -> ScreenStream (delta-encoded). The
+// live snapshot -> SVG -> 240x135 RGB888 -> ScreenStream (delta-encoded). The
 // snapshot, rasterizer, stream, and timers are injectable for tests.
 import { renderLayout } from "./layout-canvas.js";
 import { layoutSnapshot } from "./layout-snapshot.js";

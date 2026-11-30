@@ -24,11 +24,11 @@ app registry-driven so it supports boards beyond the GMK104 (see "Next" at the b
 | VIA keymap **read** (`get_buffer` 0x12) → decodes to real keys         | ✅ verified                                                                                                                                                                                                                                                                                                                          |
 | VIA keymap **write** (`set_buffer` 0x13)                               | ✅ verified on hardware (read-back confirmed)                                                                                                                                                                                                                                                                                        |
 | Layer count (= 4)                                                      | ✅                                                                                                                                                                                                                                                                                                                                   |
-| Screen upload protocol (180×180 RGB565-BE)                             | ✅ fully RE'd ([docs/08](../docs/08-screen-protocol.md))                                                                                                                                                                                                                                                                             |
+| Screen upload protocol (240×135 RGB565-BE)                             | ✅ fully RE'd ([docs/08](../docs/08-screen-protocol.md))                                                                                                                                                                                                                                                                             |
 | Screen codec (`src/screen.js`)                                         | ✅ ported; matches the captured upload offline (`npm run test:screen`).                                                                                                                                                                                                                                                              |
 | Screen device write (`src/screen-device.js`)                           | ✅ verified on hardware: four-quadrant test pattern (`node send-test-pattern.js`) shows the correct orientation.                                                                                                                                                                                                                     |
 | Electron shell (window + secure IPC bridge)                            | ✅ boots; `main.js` + `preload.cjs` + `renderer/`. `npm start`.                                                                                                                                                                                                                                                                      |
-| App UI — detect device, screen uploader                                | ✅ cards wired to the device layer over IPC. Screen uploader has drag-and-drop + a 180×180 live preview (fit toggle) + push.                                                                                                                                                                                                         |
+| App UI — detect device, screen uploader                                | ✅ cards wired to the device layer over IPC. Screen uploader has drag-and-drop + a 240×135 live preview (fit toggle) + push.                                                                                                                                                                                                         |
 | Image → screen CLI + decoder (`src/image.js`, `upload-image.js`)       | ✅ `npm run upload -- photo.png`; offline test `npm run test:image`.                                                                                                                                                                                                                                                                 |
 | Keymap-grid editor UI (read → click → `set_buffer` write-back)         | ✅ built: full board from the VIA JSON, per-layer, keycode picker, write with read-back confirm. Write path **verified on hardware** (`0,0` Esc→Z→Esc round trip, read-back confirmed).                                                                                                                                              |
 | Headless write check (`write-key.js`)                                  | ✅ `npm run write-key -- <layer> <row> <col> [code]` — read a cell, or write + confirm, no GUI.                                                                                                                                                                                                                                      |
@@ -65,8 +65,8 @@ gui/
 │   ├── screen.js     # screen codec: RGB888 -> RGB565-BE reports (offline, no I/O)
 │   ├── screen-device.js # write screen reports to the 0xFF1C node (one-shot)
 │   ├── screen-stream.js # stream frames for live content (keeps handle open, latest-wins)
-│   ├── render.js     # compose a 180x180 RGB888 frame from a scene (SVG -> sharp)
-│   ├── image.js      # decode any image file -> 180x180 RGB888 (sharp)
+│   ├── render.js     # compose a 240x135 RGB888 frame from a scene (SVG -> sharp)
+│   ├── image.js      # decode any image file -> 240x135 RGB888 (sharp)
 │   ├── widgets.js    # screen widgets (clock, system monitor): render host data to a frame
 │   ├── widget-runner.js # drive widgets onto the panel (interval + rotation) via ScreenStream
 │   └── providers/
@@ -98,7 +98,7 @@ npm start        # launches the Electron window
 Seven tabs:
 
 - **Device & Screen** — **Detect** (lists the hidraw interfaces by usage page) and a **Screen**
-  uploader: drag an image onto the card (or **Choose image…**), see a 180×180 preview of exactly
+  uploader: drag an image onto the card (or **Choose image…**), see a 240×135 preview of exactly
   what the panel will show (updates live with the **Fit** toggle: cover/crop or contain/letterbox),
   then **Push to screen**.
 - **Keymap** — renders the full board from the VIA JSON, one layer at a time. **Read from keyboard**
@@ -163,7 +163,7 @@ not by node number, so only the access targets need updating (the udev rule shou
 
 ```bash
 npm run test:screen         # offline codec test against the captured Windows-tool upload
-npm run test:image          # offline image-decoder test (decode -> 180x180 RGB888)
+npm run test:image          # offline image-decoder test (decode -> 240x135 RGB888)
 node send-test-pattern.js   # sends a four-quadrant pattern to the keyboard screen
 ```
 
@@ -174,14 +174,14 @@ npm run upload -- path/to/photo.png          # or: node upload-image.js photo.pn
 node upload-image.js photo.jpg --fit contain --bg '#101010'
 ```
 
-Any format sharp reads (PNG/JPG/WebP/GIF/…) is decoded, resized to 180×180 and uploaded.
+Any format sharp reads (PNG/JPG/WebP/GIF/…) is decoded, resized to 240×135 and uploaded.
 `--fit cover` (default) fills the square and crops; `--fit contain` fits the whole image and
 letterboxes with `--bg`. GIFs upload their first frame (animation is not wired up yet). Close the
 Windows tool / Wine first — it holds the hidraw handle.
 
 ## Live content on the screen
 
-The screen is a dumb 180×180 panel — it shows whatever frame the host pushes. "Dynamic" content
+The screen is a dumb 240×135 panel — it shows whatever frame the host pushes. "Dynamic" content
 means the app renders a fresh frame when the data changes and streams it. A full frame is ~1177 HID
 reports (~1 report/ms over USB), so expect ~1–1.5 s per frame: ideal for slow-changing data like a
 clock, a scoreboard, or a system monitor — not for video.
@@ -198,7 +198,7 @@ npm run widgets rotate     # cycle through all widgets
 
 Or use the **Screen widgets** tab in the app (live previews + start/stop). Widgets live in
 `src/widgets.js`; `src/widget-runner.js` drives them onto the panel. A new widget is just another
-entry that returns a 180×180 scene.
+entry that returns a 240×135 scene.
 
 **Now playing** (`src/providers/nowplaying.js`) detects the running game and shows its **logo**
 instead of its name. **Steam** is reliable — it finds the running app from `/proc` (the `AppId=`
@@ -221,7 +221,7 @@ npm run game                                 # defaults to dota2 (port 3200; cs2
 ```
 
 Pieces: `src/providers/gsi-server.js` (shared HTTP endpoint), `src/providers/dota2.js` and
-`src/providers/cs2.js` (defensive per-game parsers), `src/render.js` (scene → SVG → 180×180 RGB888
+`src/providers/cs2.js` (defensive per-game parsers), `src/render.js` (scene → SVG → 240×135 RGB888
 via sharp), `src/screen-stream.js` (keeps the `0xFF1C` handle open, newest frame wins). Offline
 tests in `test-game.js` / `test-cs2.js`. Adding another game = a new provider that emits the same
 normalized shape (League has the Live Client Data API next).
@@ -289,7 +289,7 @@ VIA keyboards (usage page `0xFF60`) can often be driven with no code change. To 
    ones with no definition yet. This is what makes the app usable by people with other keyboards.
 2. **Verify a remap survives a replug** (persists to flash, not just RAM) and that there's no VIA
    commit/save step. Keymap write is otherwise hardware-verified. Use `npm run write-key`.
-3. ✅ _Done:_ screen uploader UX (drag-and-drop + 180×180 live preview + push). Possible follow-ups:
+3. ✅ _Done:_ screen uploader UX (drag-and-drop + 240×135 live preview + push). Possible follow-ups:
    paste-from-clipboard, recent images, and an in-app preview for the live widgets.
 4. Swap the hand-rolled `renderer/style.css` for a real Tailwind build step (declared stack).
 5. Make udev access work without manual permission changes. `npm run permissions` diagnoses it and prints the fix; the `uaccess` ACL itself still needs investigating.

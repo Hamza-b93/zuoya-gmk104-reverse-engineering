@@ -14,15 +14,16 @@ command sequence are all recovered. Raw evidence is in [`../screen-re/capture/`]
 
 | Property | Value |
 |---|---|
-| **Resolution** | **180 × 180** (confirmed: the first non-red pixel in the capture is at index **32400 = 180×180**, on a clean row boundary) |
+| **Resolution** | **240 × 135** landscape (per the GMK81 owner's Reddit report; the vendor capture only proves the 32 400-pixel count, which also equals 180 × 180, so the row width is set by the panel, not the stream) |
 | **Pixel format** | **RGB565, big-endian** (MSB first) — pure red = word `0xF800` = bytes `F8 00` |
 | **Order** | row-major, top-left origin (confirmed on hardware with a four-quadrant test pattern) |
-| **Framebuffer** | 180×180 = 32400 px = **64 800 bytes**, padded by the tool to **65 536 bytes** (0x10000); only the first 64 800 bytes are displayed |
+| **Framebuffer** | 240×135 = 32400 px = **64 800 bytes**, padded by the tool to **65 536 bytes** (0x10000); only the first 64 800 bytes are displayed |
 
-**Open issue:** the USB bytes match our encoder exactly, but on hardware the panel does not show a
-plain row-major 180-px image. Grid probes show column repeats about every 45 px, a lost right-hand
-block, and a 90-px-stride probe filling only the top half. The row layout the panel actually uses is
-not yet known.
+**Open issue:** the USB bytes match our encoder exactly, but on hardware the 180-px row layout we used
+produced column repeats, a lost right-hand block, and a stride-90 probe filling only the top half.
+Switching the codec to the 240×135 landscape panel (same 32 400 pixels, so the byte stream is
+unchanged, only the row width differs) gave a cleaner full-width result. The final on-panel row
+layout is not yet confirmed on the GMK104; a right-edge column near x≈230 may be missing.
 
 ## Transport
 
@@ -66,7 +67,7 @@ One still-image upload is: **prologue → pixel stream → epilogue**.
 
 The opcode-`0x06` metadata packet's full bytes (payload): `30 00 00 00 00 01 04 02 00 01 FF FF FF
 00 00 00 00 00 00 FF 00 00 00 00 00 00 FF 00 09 02 FF 00 01 01 06 15 06 03 25 11 26 00 64 …`.
-For a fixed 180×180 still it is constant, so replay it verbatim. (It likely encodes frame count,
+For a fixed 240×135 still it is constant, so replay it verbatim. (It likely encodes frame count,
 interval, and a background/key color — relevant only for GIF/multi-frame, not yet parsed.)
 
 ### Pixel stream (opcode `0x21`)
@@ -95,7 +96,7 @@ Total for one image = 5 + 1171 + 1 = **1177** output reports (verified against t
 ## Building the framebuffer
 
 ```
-img  -> resize to 180x180 -> for each pixel (row-major):
+img  -> resize to 240x135 -> for each pixel (row-major):
           v = ((R>>3)<<11) | ((G>>2)<<5) | (B>>3)      # RGB565
           emit big-endian: bytes[(v>>8)&0xFF, v&0xFF]
 fb   = 64 800 bytes, then pad to 65 536 with 0x00 (padding is not displayed)
@@ -129,7 +130,7 @@ steps below describe the flow the codec follows:
 
 1. **Find the node** — scan `/sys/class/hidraw/*/device/report_descriptor` for usage page `06 1C FF`
    and VID `320F`; open that `/dev/hidrawX` (`--device` to override). Needs rw access (see [gui/README.md](../gui/README.md)).
-2. **Prep image** — load, resize to 180×180, encode RGB565-BE row-major, pad to 65 536 (the gui codec takes raw RGB888 and does the encoding).
+2. **Prep image** — load, resize to 240×135, encode RGB565-BE row-major, pad to 65 536 (the gui codec takes raw RGB888 and does the encoding).
 3. **Prologue** — emit the 5 wrapper packets (opcodes `01, 06, 02, 23, 01`), recomputing checksums.
 4. **Pixels** — for `offset` in `range(0, 65536, 56)`: build `04 | cksum | 21 | len | offset(LE24) |
    payload` and write; last `len` = 16.

@@ -7,7 +7,7 @@
 // until a Phase 2 HID probe confirms the firmware exposes them. Everything here
 // is pure — the live summary is passed in — so it is fully unit-tested.
 import { text } from "../render.js";
-import { SCREEN_SIZE as S } from "../screen.js";
+import { SCREEN_WIDTH as W, SCREEN_HEIGHT as H } from "../screen.js";
 
 export const BAR_H = 16;
 
@@ -68,16 +68,16 @@ function signalBars(status, leftX, baseY) {
 export function statusBarSvg(status) {
   if (!status) return "";
   const midY = BAR_H / 2;
-  let svg = `<rect x="0" y="0" width="${S}" height="${BAR_H}" fill="#121824"/>`;
-  svg += `<rect x="0" y="${BAR_H}" width="${S}" height="1" fill="#223047"/>`;
+  let svg = `<rect x="0" y="0" width="${W}" height="${BAR_H}" fill="#121824"/>`;
+  svg += `<rect x="0" y="${BAR_H}" width="${W}" height="1" fill="#223047"/>`;
   // Left: connection label (or OFFLINE when nothing is connected).
   const label = status.connected ? (status.connection ?? "ON") : "OFFLINE";
   const labelFill = status.connected ? "#9fb3d1" : "#6b7688";
   svg += text(7, midY + 3.5, label, { size: 10, fill: labelFill, weight: 700, anchor: "start" });
   // Right: battery glyph + %.
-  svg += batteryGlyph(status, S - 6, midY);
+  svg += batteryGlyph(status, W - 6, midY);
   // Signal bars just left of the battery, only on the wireless link.
-  if (status.wireless) svg += signalBars(status, S - 58, midY + 4);
+  if (status.wireless) svg += signalBars(status, W - 58, midY + 4);
   return svg;
 }
 
@@ -87,7 +87,7 @@ export function statusBarSvg(status) {
 // by widgets.js.
 export function withStatusBar(innerSvg, status) {
   if (!status) return innerSvg;
-  const scale = ((S - BAR_H) / S).toFixed(4);
+  const scale = ((H - BAR_H) / H).toFixed(4);
   const scene = `<g transform="translate(0,${BAR_H}) scale(1,${scale})">${innerSvg}</g>`;
   return scene + statusBarSvg(status);
 }
