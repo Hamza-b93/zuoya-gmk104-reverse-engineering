@@ -1,10 +1,10 @@
 // Upload an image file to the GMK104 240x135 color screen.
-// Usage: node upload-image.js <path> [--fit cover|contain] [--bg '#rrggbb'] [--delay ms]
+// Usage: node upload-image.js <path> [--fit contain|cover] [--bg '#rrggbb'] [--delay ms]
 import { loadImage } from "./src/image.js";
 import { uploadImage } from "./src/screen-device.js";
 
 function parseArgs(argv) {
-  const opts = { fit: "cover", background: "#000000", delayMs: 10 };
+  const opts = { fit: "contain", background: "#000000", delayMs: 10 };
   let path;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -19,9 +19,9 @@ function parseArgs(argv) {
   return { path, opts };
 }
 
-const USAGE = `Usage: node upload-image.js <image> [--fit cover|contain] [--bg '#rrggbb'] [--delay ms]
-  --fit cover    (default) fill the 240x135 frame, cropping overflow
-  --fit contain  fit the whole image, letterboxing with --bg
+const USAGE = `Usage: node upload-image.js <image> [--fit contain|cover] [--bg '#rrggbb'] [--delay ms]
+  --fit contain  (default) fit the whole image, letterboxing with --bg
+  --fit cover    fill the 240x135 frame, cropping overflow
   --bg '#000000' background/letterbox color
   --delay 10     ms between HID reports (lower = faster, raise if the upload stalls)`;
 

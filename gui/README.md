@@ -175,8 +175,7 @@ node upload-image.js photo.jpg --fit contain --bg '#101010'
 ```
 
 Any format sharp reads (PNG/JPG/WebP/GIF/…) is decoded, resized to 240×135 and uploaded.
-`--fit cover` (default) fills the square and crops; `--fit contain` fits the whole image and
-letterboxes with `--bg`. GIFs upload their first frame (animation is not wired up yet). Close the
+`--fit contain` (default) fits the whole image and letterboxes with `--bg`; `--fit cover` fills the frame and crops. Contain was verified on hardware, showing the full frame centred with black side bars. GIFs upload their first frame (animation is not wired up yet). Close the
 Windows tool / Wine first — it holds the hidraw handle.
 
 ## Live content on the screen
