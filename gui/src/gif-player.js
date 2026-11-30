@@ -8,7 +8,7 @@ import { ScreenStream } from "./screen-stream.js";
 export class GifPlayer {
   constructor({ stream, setTimeout: st, clearTimeout: ct } = {}) {
     this._injected = !!stream;
-    this._makeStream = () => stream ?? new ScreenStream({ delayMs: 1, delta: true });
+    this._makeStream = () => stream ?? new ScreenStream({ delayMs: 1 });
     this._setTimeout = st ?? setTimeout;
     this._clearTimeout = ct ?? clearTimeout;
     this.stream = null;

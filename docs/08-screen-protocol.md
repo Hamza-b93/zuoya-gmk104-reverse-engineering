@@ -19,11 +19,11 @@ command sequence are all recovered. Raw evidence is in [`../screen-re/capture/`]
 | **Order** | row-major, top-left origin (confirmed on hardware with a four-quadrant test pattern) |
 | **Framebuffer** | 240×135 = 32400 px = **64 800 bytes**, padded by the tool to **65 536 bytes** (0x10000); only the first 64 800 bytes are displayed |
 
-**Open issue:** the USB bytes match our encoder exactly, but on hardware the 180-px row layout we used
-produced column repeats, a lost right-hand block, and a stride-90 probe filling only the top half.
-Switching the codec to the 240×135 landscape panel (same 32 400 pixels, so the byte stream is
-unchanged, only the row width differs) gave a cleaner full-width result. The final on-panel row
-layout is not yet confirmed on the GMK104; a right-edge column near x≈230 may be missing.
+**Resolved:** the USB bytes match our encoder exactly. The earlier 180-px row layout produced column
+repeats and a lost right-hand block. The 240×135 landscape layout (same 32 400 pixels, only the row
+width differs) shows the full frame on the GMK104 with `contain` fit. `cover` crops the sides, so
+`contain` is the default. Full frames take about 3 s to upload, so live widgets refresh slowly
+(the clock shows HH:MM every 5 s). Delta (partial) uploads are unverified on hardware and are not used.
 
 ## Transport
 

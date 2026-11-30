@@ -102,7 +102,7 @@ export function changedChunks(prevFb, nextFb) {
 // same framing as a full write — the win is far fewer WRITE_PIXELS reports when
 // little moves (e.g. a clock's seconds). Returns [] when nothing changed (skip
 // the frame). Unverified on hardware: the panel must accept a partial pixel
-// stream; if it glitches, fall back to full frames (ScreenStream delta:false).
+// the chunk path is kept for a future test; ScreenStream always sends full frames.
 export function buildDeltaReports(prevFb, nextFb) {
   if (prevFb.length !== FRAMEBUFFER_BYTES || nextFb.length !== FRAMEBUFFER_BYTES) {
     throw new Error(`framebuffers must be ${FRAMEBUFFER_BYTES} bytes`);

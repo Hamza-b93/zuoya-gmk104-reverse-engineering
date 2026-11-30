@@ -58,14 +58,14 @@ export const WIDGETS = [
   {
     id: "clock",
     name: "Clock",
-    defaultIntervalMs: 1000,
+    // A full frame takes ~3 s to upload, so refresh slowly and show HH:MM only.
+    defaultIntervalMs: 5000,
     background: "#0b0f17",
     scene() {
       const now = new Date();
       const time = now.toLocaleTimeString([], {
         hour: "2-digit",
         minute: "2-digit",
-        second: "2-digit",
       });
       const date = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
       return clockSvg({ time, date });

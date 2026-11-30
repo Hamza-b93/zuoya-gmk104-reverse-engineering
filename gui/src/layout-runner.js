@@ -10,7 +10,7 @@ export class LayoutRunner {
   constructor({ snapshot, rasterize, stream, setInterval: si, clearInterval: ci } = {}) {
     this._snapshot = snapshot ?? layoutSnapshot;
     this._rasterize = rasterize ?? ((svg) => renderSvg(svg));
-    this._makeStream = () => stream ?? new ScreenStream({ delayMs: 1, delta: true }).open();
+    this._makeStream = () => stream ?? new ScreenStream({ delayMs: 1 }).open();
     this._injected = !!stream;
     this._setInterval = si ?? setInterval;
     this._clearInterval = ci ?? clearInterval;
