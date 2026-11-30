@@ -19,6 +19,11 @@ command sequence are all recovered. Raw evidence is in [`../screen-re/capture/`]
 | **Order** | row-major, top-left origin (confirmed on hardware with a four-quadrant test pattern) |
 | **Framebuffer** | 180×180 = 32400 px = **64 800 bytes**, padded by the tool to **65 536 bytes** (0x10000); only the first 64 800 bytes are displayed |
 
+**Open issue:** the USB bytes match our encoder exactly, but on hardware the panel does not show a
+plain row-major 180-px image. Grid probes show column repeats about every 45 px, a lost right-hand
+block, and a 90-px-stride probe filling only the top half. The row layout the panel actually uses is
+not yet known.
+
 ## Transport
 
 - **Interface**: 4th HID interface — usage page **`0xFF1C`**, **Report ID `0x04`**. On Linux this

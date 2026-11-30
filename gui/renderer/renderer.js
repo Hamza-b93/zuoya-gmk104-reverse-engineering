@@ -1190,7 +1190,7 @@ function renderPreviewFrame() {
   const c = {
     h: Number($("hue").value) / 255,
     s: Number($("sat").value) / 255,
-    v: Number($("brightness").value) / 255,
+    v: Number($("brightness").value) / 4,
     speed: Number($("speed").value) / 255,
     w: state.layout.width,
     h2: lightPreview.h2,
@@ -1455,7 +1455,7 @@ function currentLightPatch() {
 }
 function describePatch(p) {
   const name = effectFor(Number(p.effect)).name;
-  const pct = Math.round((Number(p.brightness) / 255) * 100);
+  const pct = Math.round((Number(p.brightness) / 4) * 100);
   return `${name} · hue ${p.hue} · ${pct}%`;
 }
 

@@ -2,7 +2,7 @@
 // Reads current values, or sets any subset and optionally persists to flash.
 //
 //   node set-light.js                         # read current lighting
-//   node set-light.js --brightness 200        # set brightness, live
+//   node set-light.js --brightness 3          # set brightness (0-4 on this firmware), live
 //   node set-light.js --effect 5 --hue 85 --sat 255 --save
 //   node set-light.js --speed 120 --save      # set + persist to flash
 import { getLighting, setLighting, saveLighting, withLighting } from "./src/lighting.js";

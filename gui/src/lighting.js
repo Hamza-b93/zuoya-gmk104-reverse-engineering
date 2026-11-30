@@ -5,7 +5,8 @@
 // on the QMK RGB-Matrix channel (3); a probe of channels 0-7 found no per-key
 // channel, so only these four GLOBAL values are addressable:
 //
-//   brightness  (0-255)   effect index (firmware-defined mode)
+//   brightness  (0-4 on hardware; higher writes are silently ignored)
+//   effect index (firmware-defined mode)
 //   effect speed (0-255)  color = [hue, sat]  (each 0-255; value is brightness)
 //
 // This is exactly what usevia.app's lighting menu drives. Nothing here is
@@ -30,6 +31,8 @@ export const LIGHT_VALUE = {
 };
 
 const clampByte = (n) => Math.max(0, Math.min(255, Math.round(Number(n) || 0)));
+export const BRIGHTNESS_MAX = 4;
+const clampBrightness = (n) => Math.max(0, Math.min(BRIGHTNESS_MAX, Math.round(Number(n) || 0)));
 
 // Read `n` data bytes of one value. Reply layout: [cmd, channel, valueId, ...data].
 function getValue(dev, valueId, n = 1) {
@@ -55,7 +58,7 @@ export function getLighting(dev) {
 export function setLighting(dev, patch = {}) {
   const written = [];
   if (patch.brightness != null) {
-    setValue(dev, LIGHT_VALUE.brightness, [clampByte(patch.brightness)]);
+    setValue(dev, LIGHT_VALUE.brightness, [clampBrightness(patch.brightness)]);
     written.push("brightness");
   }
   if (patch.effect != null) {

@@ -76,10 +76,10 @@ test("getLighting reads all four global values", () => {
 });
 
 test("setLighting writes a subset and leaves other fields untouched", () => {
-  const dev = fakeKeeb({ brightness: 10, effect: 1, speed: 1, hue: 1, sat: 1 });
-  const written = setLighting(dev, { brightness: 128, effect: 7 });
+  const dev = fakeKeeb({ brightness: 1, effect: 1, speed: 1, hue: 1, sat: 1 });
+  const written = setLighting(dev, { brightness: 3, effect: 7 });
   assert.deepEqual(written, ["brightness", "effect"]);
-  assert.equal(dev.store.brightness, 128);
+  assert.equal(dev.store.brightness, 3);
   assert.equal(dev.store.effect, 7);
   assert.equal(dev.store.speed, 1); // unchanged
   assert.equal(dev.store.hue, 1);
@@ -92,18 +92,18 @@ test("a hue-only color patch preserves the current saturation", () => {
   assert.equal(dev.store.sat, 222); // read back and kept
 });
 
-test("values are clamped to the 0-255 byte range", () => {
+test("brightness is clamped to the 0-4 range the firmware accepts", () => {
   const dev = fakeKeeb();
   setLighting(dev, { brightness: 999, speed: -5 });
-  assert.equal(dev.store.brightness, 255);
+  assert.equal(dev.store.brightness, 4);
   assert.equal(dev.store.speed, 0);
 });
 
 test("setLighting + getLighting round-trips every field", () => {
   const dev = fakeKeeb();
-  setLighting(dev, { brightness: 64, effect: 12, speed: 200, hue: 170, sat: 140 });
+  setLighting(dev, { brightness: 3, effect: 12, speed: 200, hue: 170, sat: 140 });
   assert.deepEqual(getLighting(dev), {
-    brightness: 64,
+    brightness: 3,
     effect: 12,
     speed: 200,
     hue: 170,
