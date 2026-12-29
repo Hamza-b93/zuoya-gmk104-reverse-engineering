@@ -9,8 +9,9 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 const execFileP = promisify(execFile);
 
-import { describe, summarizeConnection, setTarget } from "./src/device.js";
-import { GMK_BOARD, parseViaBoard, describeBoard } from "./src/board.js";
+import { describe, summarizeConnection, setTarget, listInterfaces } from "./src/device.js";
+import { GMK_BOARD, parseViaBoard, describeBoard, unsupportedBoard } from "./src/board.js";
+import { detectBoard } from "./src/registry.js";
 import {
   withVia,
   getProtocolVersion,
@@ -28,8 +29,14 @@ import {
   resetMacros,
 } from "./src/via.js";
 import { decodeMacros, encodeMacros, macrosByteLength } from "./src/macros.js";
-import { getLighting, setLighting, saveLighting, withLighting } from "./src/lighting.js";
-import { generateKanataConfig } from "./src/kanata.js";
+import {
+  getLighting,
+  setLighting,
+  saveLighting,
+  withLighting,
+  LIGHTING_EFFECTS,
+} from "./src/lighting.js";
+import { generateKanataConfig, kanataPermissionHelp } from "./src/kanata.js";
 import { KanataRunner } from "./src/kanata-runner.js";
 import { GameLightRunner, GAME_PROVIDERS } from "./src/game-light-runner.js";
 import { GAME_LIGHTING_RULES } from "./src/game-lighting.js";
@@ -45,7 +52,7 @@ import { svgFrame, svgToPngDataUrl } from "./src/render.js";
 import { detectNowPlaying } from "./src/providers/nowplaying.js";
 import { buildBackup, parseBackup } from "./src/backup.js";
 import { buildBaseline, checkBaseline } from "./src/keymap-baseline.js";
-import { keycodeName, KEYCODE_GROUPS } from "./src/keycodes.js";
+import { keycodeName, KEYCODE_GROUPS, KEYCODE_LABELS } from "./src/keycodes.js";
 import { buildLayout, keyOffset } from "./src/layout.js";
 import { loadImage, previewDataUrl } from "./src/image.js";
 import { uploadImage } from "./src/screen-device.js";
@@ -58,10 +65,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 
 // The VIA definition lives at the repo root in dev, and is bundled as an
 // extraResource when packaged. Try both.
-function viaDefPath() {
+function viaDefPath(file = "ZUOYA-GMK104-USB.json") {
   const candidates = [
-    join(__dirname, "..", "ZUOYA-GMK104-USB.json"), // dev: repo root
-    join(process.resourcesPath ?? "", "ZUOYA-GMK104-USB.json"), // packaged
+    join(__dirname, "..", file), // dev: repo root
+    join(process.resourcesPath ?? "", file), // packaged
   ];
   for (const p of candidates) {
     try {
@@ -70,11 +77,13 @@ function viaDefPath() {
       /* try next */
     }
   }
-  throw new Error("ZUOYA-GMK104-USB.json not found (dev root or packaged resources)");
+  throw new Error(`${file} not found (dev root or packaged resources)`);
 }
 
-// The keyboard the app drives: the GMK104 by default, or a loaded VIA board.
+// The keyboard the app drives: auto-detected via the registry, or a user-loaded
+// VIA definition (saved to userData, which takes priority over auto-detect).
 let activeBoard = GMK_BOARD;
+let savedBoardOverride = false;
 const boardFile = () => join(app.getPath("userData"), "active-board.json");
 
 function applyBoard(board) {
@@ -86,11 +95,48 @@ function applyBoard(board) {
 // Parse the bundled GMK definition once; it never changes at runtime.
 let gmkLayoutCache;
 function getLayout() {
+  if (activeBoard.unsupported) {
+    const ids = [activeBoard.vendorId, ...activeBoard.productIds]
+      .filter((n) => n != null)
+      .map((n) => `0x${n.toString(16).padStart(4, "0")}`)
+      .join(":");
+    throw new Error(
+      `Unsupported keyboard ${activeBoard.name} (${ids}). Run "npm run doctor" to add it ` +
+        `to the registry, or use "Load keyboard…" with its VIA JSON definition.`
+    );
+  }
   if (activeBoard.layout) return activeBoard.layout;
   if (!gmkLayoutCache) {
-    gmkLayoutCache = buildLayout(JSON.parse(readFileSync(viaDefPath(), "utf8")));
+    gmkLayoutCache = buildLayout(
+      JSON.parse(readFileSync(viaDefPath(activeBoard.viaFile ?? "ZUOYA-GMK104-USB.json"), "utf8"))
+    );
   }
   return gmkLayoutCache;
+}
+
+// Detect the connected keyboard and load its registered definition (GMK104 or
+// another entry in src/registry.js). Unknown VIA boards become an explicit
+// "unsupported" state instead of silently showing the GMK104 layout.
+function detectAndApplyBoard({ force = false } = {}) {
+  if (savedBoardOverride && !force) return null;
+  const det = detectBoard(listInterfaces());
+  if (!det) return null;
+  let board;
+  if (det.entry?.id === "zuoya-gmk104") {
+    board = GMK_BOARD;
+  } else if (det.entry?.via) {
+    try {
+      const def = JSON.parse(readFileSync(viaDefPath(det.entry.via), "utf8"));
+      board = parseViaBoard(def);
+    } catch (err) {
+      console.error(`Board definition for ${det.entry.name} failed: ${err.message}`);
+      board = unsupportedBoard(det);
+    }
+  } else {
+    board = unsupportedBoard(det);
+  }
+  applyBoard(board);
+  return describeBoard(board);
 }
 
 function createWindow() {
@@ -124,7 +170,15 @@ function handle(channel, fn) {
 
 // --- Device discovery ---
 handle("device:list", () => describe());
-handle("device:status", () => summarizeConnection(describe()));
+let lastDeviceKey = null;
+handle("device:status", () => {
+  const status = summarizeConnection(describe());
+  if (status.key !== lastDeviceKey) {
+    lastDeviceKey = status.key;
+    detectAndApplyBoard(); // hotplug: follow a newly connected board
+  }
+  return status;
+});
 
 // --- Active keyboard (GMK104 or a loaded VIA definition) ---
 handle("board:status", () => describeBoard(activeBoard));
@@ -139,6 +193,7 @@ handle("board:load", async () => {
   const board = parseViaBoard(def);
   await mkdir(app.getPath("userData"), { recursive: true });
   await writeFile(boardFile(), JSON.stringify(def, null, 2));
+  savedBoardOverride = true;
   applyBoard(board);
   return { canceled: false, board: describeBoard(board) };
 });
@@ -146,15 +201,20 @@ handle("board:reset", async () => {
   await unlink(boardFile()).catch((err) => {
     if (err.code !== "ENOENT") throw err;
   });
+  savedBoardOverride = false;
   applyBoard(GMK_BOARD);
-  return describeBoard(GMK_BOARD);
+  const detected = detectAndApplyBoard({ force: true });
+  return detected ?? describeBoard(activeBoard);
 });
 
 async function loadSavedBoard() {
   try {
     applyBoard(parseViaBoard(JSON.parse(await readFile(boardFile(), "utf8"))));
+    savedBoardOverride = true;
+    return true;
   } catch (err) {
     if (err.code !== "ENOENT") console.error(`Saved keyboard definition ignored: ${err.message}`);
+    return false;
   }
 }
 
@@ -196,7 +256,11 @@ handle("screen:uploadPath", async ({ path, fit = "cover", background = "#000000"
 
 // --- Keymap editor ---
 // Static layout + keycode palette (no device needed).
-handle("keymap:layout", () => ({ ...getLayout(), palette: KEYCODE_GROUPS }));
+handle("keymap:layout", () => ({
+  ...getLayout(),
+  palette: KEYCODE_GROUPS,
+  labels: KEYCODE_LABELS,
+}));
 
 // Read every layer's keycodes into a flat array (layer-major).
 handle("keymap:read", () => {
@@ -319,6 +383,9 @@ function macrosUsed(buf, count) {
 }
 
 // --- RGB lighting (VIA custom channel 3: global effect/brightness/speed/color) ---
+// The firmware's real effect catalog (from the bundled VIA JSON), so the UI's
+// dropdown matches the board instead of conventional QMK indices.
+handle("lighting:effects", () => LIGHTING_EFFECTS);
 handle("lighting:read", () => withLighting((dev) => getLighting(dev)));
 
 // Apply a subset of {brightness, effect, speed, hue, sat} live (not persisted).
@@ -520,7 +587,12 @@ handle("kanata:detect", async () => {
   } catch {
     /* no access */
   }
-  return { installed, version, uinput };
+  return {
+    installed,
+    version,
+    uinput,
+    help: kanataPermissionHelp({ installed, uinput, platform: process.platform }),
+  };
 });
 
 // Write the generated config to a user-chosen .kbd file.
@@ -655,6 +727,7 @@ handle("gif:dataUrl", async ({ path } = {}) => {
 handle("gif:play", async ({ path, fit = "cover" } = {}) => {
   widgetRunner.stop(); // the screen shows one thing at a time
   layoutRunner.stop();
+  rememberScreenWidget(null);
   return gifPlayer.start(path, { fit });
 });
 handle("gif:stop", () => gifPlayer.stop());
@@ -703,6 +776,7 @@ handle("layout:preview", async ({ schema } = {}) => ({
 handle("layout:start", async () => {
   widgetRunner.stop();
   gifPlayer.stop();
+  rememberScreenWidget(null);
   const schema = await loadLayout();
   return layoutRunner.start({ schema });
 });
@@ -712,7 +786,7 @@ handle("layout:status", () => layoutRunner.status);
 // --- App settings (small JSON in userData; read synchronously for the render
 // tick, saved async on change). ---
 const settingsFile = () => join(app.getPath("userData"), "settings.json");
-let settings = { keyboardStatusBar: false };
+let settings = { keyboardStatusBar: false, screenWidget: null };
 function loadSettings() {
   try {
     settings = { ...settings, ...JSON.parse(readFileSync(settingsFile(), "utf8")) };
@@ -723,6 +797,13 @@ function loadSettings() {
 async function saveSettings() {
   await mkdir(app.getPath("userData"), { recursive: true });
   await writeFile(settingsFile(), JSON.stringify(settings, null, 2));
+}
+// Remember which widget is streaming so a launch resumes it (the panel has no
+// RTC — it only updates while something is pushing frames). null = stopped.
+function rememberScreenWidget(id) {
+  if (settings.screenWidget === id) return;
+  settings = { ...settings, screenWidget: id };
+  saveSettings().catch((e) => console.error("save settings:", e.message));
 }
 handle("settings:get", () => settings);
 handle("settings:set", async (patch) => {
@@ -745,13 +826,34 @@ handle("widgets:status", () => widgetRunner.status);
 handle("widgets:start", ({ id }) => {
   gifPlayer.stop(); // free the screen from any GIF first
   layoutRunner.stop();
-  return widgetRunner.start(id);
+  const st = widgetRunner.start(id);
+  rememberScreenWidget(id);
+  return st;
 });
-handle("widgets:stop", () => widgetRunner.stop());
+handle("widgets:stop", () => {
+  rememberScreenWidget(null);
+  return widgetRunner.stop();
+});
+
+// Resume the last streaming widget on launch (e.g. the clock keeps ticking on
+// the panel as soon as the app opens, instead of freezing on an old frame).
+function resumeScreenWidget() {
+  const id = settings.screenWidget;
+  if (!id) return;
+  try {
+    widgetRunner.start(id);
+    console.log(`Resumed screen widget "${id}".`);
+  } catch (e) {
+    console.error(`Could not resume screen widget "${id}": ${e.message}`);
+    rememberScreenWidget(null);
+  }
+}
 
 app.whenReady().then(async () => {
   loadSettings();
-  await loadSavedBoard();
+  const hadSavedBoard = await loadSavedBoard();
+  if (!hadSavedBoard) detectAndApplyBoard();
+  resumeScreenWidget();
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

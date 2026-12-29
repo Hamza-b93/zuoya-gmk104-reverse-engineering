@@ -1,0 +1,25 @@
+pkgbase = keeb-control-bin
+	pkgdesc = Configure the ZUOYA GMK104 and compatible VIA keyboards + screen over hidraw
+	pkgver = 0.1.3
+	pkgrel = 1
+	url = https://github.com/Hamza-b93/zuoya-gmk104-reverse-engineering
+	arch = x86_64
+	license = GPL-3.0-or-later
+	depends = fuse2
+	depends = gtk3
+	depends = libxss
+	depends = nss
+	depends = alsa-lib
+	optdepends = kanata: host-side remapping (layers, combos, tap-hold)
+	provides = keeb-control
+	conflicts = keeb-control
+	source = keeb-control-0.1.3-x86_64.AppImage::https://github.com/Hamza-b93/zuoya-gmk104-reverse-engineering/releases/download/v0.1.3/keeb-control-0.1.3-x86_64.AppImage
+	source = keeb-control.desktop
+	source = keeb-control.png
+	source = 92-zuoya-via.rules
+	sha256sums = 12d2ac00e9672d248953f1bdac9afd699525b6060a7251e6eeda078efeb0d7f3
+	sha256sums = 3c7b74dddc2b55b2c2d6b83130a179faf97d4b765d40f5a4b1992c0141269f91
+	sha256sums = 82b978c588568f9ff9e5571a4c97020e2417a1bb3496d9e95b4da3422575552c
+	sha256sums = a57dfcec7075bd32cb98a309fa52f9d4471146431ecd9e48b4e5faa587af09a4
+
+pkgname = keeb-control-bin

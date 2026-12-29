@@ -2,7 +2,12 @@
 // device. Run: node --test test-kanata.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hidToKanata, generateKanataConfig } from "./src/kanata.js";
+import {
+  hidToKanata,
+  generateKanataConfig,
+  kanataPermissionHelp,
+  UINPUT_RULE_PATH,
+} from "./src/kanata.js";
 import { KanataRunner } from "./src/kanata-runner.js";
 
 test("hidToKanata maps the common key groups", () => {
@@ -111,4 +116,37 @@ test("KanataRunner reports a missing binary instead of crashing", async () => {
   await waitFor(() => runner.status.exit !== null);
   assert.equal(runner.status.running, false);
   assert.match(runner.status.exit.error, /ENOENT/);
+});
+
+test("kanataPermissionHelp is ready when kanata and uinput are available", () => {
+  const help = kanataPermissionHelp({ installed: true, uinput: true });
+  assert.equal(help.ready, true);
+  assert.deepEqual(help.steps, []);
+});
+
+test("kanataPermissionHelp reports a missing binary", () => {
+  const help = kanataPermissionHelp({ installed: false, uinput: true });
+  assert.equal(help.ready, false);
+  assert.equal(help.steps.length, 1);
+  assert.match(help.steps[0].label, /Install Kanata/);
+});
+
+test("kanataPermissionHelp prints the Linux uinput fix commands", () => {
+  const help = kanataPermissionHelp({ installed: true, uinput: false, platform: "linux" });
+  assert.equal(help.ready, false);
+  const commands = help.steps.map((s) => s.command ?? "").join("\n");
+  assert.match(commands, /modprobe uinput/);
+  assert.match(commands, /usermod -aG input/);
+  assert.match(commands, /udevadm control --reload-rules/);
+  assert.ok(
+    help.steps.some((s) => s.command?.includes(UINPUT_RULE_PATH)),
+    "writes the uinput udev rule"
+  );
+});
+
+test("kanataPermissionHelp avoids Linux commands on other platforms", () => {
+  const help = kanataPermissionHelp({ installed: true, uinput: false, platform: "win32" });
+  assert.equal(help.ready, false);
+  assert.equal(help.steps.length, 1);
+  assert.equal(help.steps[0].command, undefined);
 });

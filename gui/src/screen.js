@@ -57,17 +57,17 @@ export function buildFramebuffer(rgb) {
 }
 
 // Full ordered report sequence for one still image: prologue, pixel stream, epilogue.
-export function buildReports(framebuffer) {
+// Set `metadata: false` for follow-up frames on an already-initialized stream:
+// hardware-verified that the panel renders them, and it matters because the
+// METADATA report makes the firmware re-apply its saved lighting (turning LEDs
+// back on after the on-board LED-off button). So streams send METADATA once.
+export function buildReports(framebuffer, { metadata = true } = {}) {
   if (framebuffer.length !== FRAMEBUFFER_BYTES) {
     throw new Error(`framebuffer must be ${FRAMEBUFFER_BYTES} bytes`);
   }
-  const reports = [
-    makeReport(OP.BEGIN),
-    makeReport(OP.METADATA, METADATA_BODY),
-    makeReport(OP.SYNC),
-    makeReport(OP.PREPARE),
-    makeReport(OP.BEGIN),
-  ];
+  const reports = [makeReport(OP.BEGIN)];
+  if (metadata) reports.push(makeReport(OP.METADATA, METADATA_BODY));
+  reports.push(makeReport(OP.SYNC), makeReport(OP.PREPARE), makeReport(OP.BEGIN));
   for (let off = 0; off < FRAMEBUFFER_BYTES; off += PIXEL_CHUNK) {
     const len = Math.min(PIXEL_CHUNK, FRAMEBUFFER_BYTES - off);
     reports.push(writePixels(framebuffer, off, len));

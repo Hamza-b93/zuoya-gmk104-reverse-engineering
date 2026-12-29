@@ -37,13 +37,15 @@ function batteryGlyph(status, rightX, midY) {
   const h = 9;
   const x = rightX - w;
   const y = midY - h / 2;
-  const pct = typeof status.battery === "number" ? Math.max(0, Math.min(100, status.battery)) : null;
+  const pct =
+    typeof status.battery === "number" ? Math.max(0, Math.min(100, status.battery)) : null;
   const fillW = pct == null ? 0 : Math.round(((w - 2) * pct) / 100);
   const low = pct != null && pct <= 15;
   const fill = low ? "#e5534b" : "#5bd6a0";
   let g = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="none" stroke="#7d8ba3" stroke-width="1"/>`;
   g += `<rect x="${rightX}" y="${midY - 2.5}" width="2" height="5" rx="1" fill="#7d8ba3"/>`; // nub
-  if (fillW > 0) g += `<rect x="${x + 1}" y="${y + 1}" width="${fillW}" height="${h - 2}" rx="1" fill="${fill}"/>`;
+  if (fillW > 0)
+    g += `<rect x="${x + 1}" y="${y + 1}" width="${fillW}" height="${h - 2}" rx="1" fill="${fill}"/>`;
   const label = pct == null ? "—" : `${pct}%`;
   g += text(x - 4, midY + 3.5, label, { size: 10, fill: "#cdd6e4", anchor: "end" });
   return g;

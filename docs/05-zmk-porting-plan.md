@@ -8,13 +8,13 @@ This is the "is it a weekend or a month, and can we do it without opening the ca
 
 ## Go / no-go summary
 
-| Question | Verdict |
-|---|---|
-| Is the GMK104 the same platform as a board ZMK already runs on? | ✅ **Yes** — Evision "YKQ" / Telink TLSR9511, shared VID/PID `320F:5055`/`5088`, shared 8×16 matrix, VIA-V3 branch. Your updater is literally trademarked **YKQ**, the same developer-initials string rainy75 found inside the firmware. |
-| Can ZMK be flashed **without opening the case**? | ✅ **Yes (confirmed)** — the GMK104 uses the **identical** stock OTA protocol rainy75 already drives: the same **YKQ `KM_USB_mode_ota_pc` v5.0.2** flasher. Every constant matches (VID/PID `320F:5055`, usage page `0xFFEF`, report ID `05`, interface 2, CRC16 poly `0xA001`, cmd `0x01`/`0x02`). rainy75's `ota_flasher.py` should talk to the GMK104 as-is; its only gate is a CRC16 integrity check, not a signature. |
-| Is this a from-scratch port? | ❌ **No** — it's a **delta port**. Most of rainy75-zmk (SoC, open BLE, USB, RGB driver, DFU flow) transfers. |
-| Realistic effort | **Days-to-weeks** for someone comfortable with Zephyr + hardware bring-up — dominated by resolving the matrix/RGB deltas. Not a one-click flash. |
-| What you give up | **2.4 GHz dongle** (not ported anywhere), **the OLED screen** (no driver), **VIA** (replaced by ZMK Studio). USB + BLE only. |
+| Question                                                        | Verdict                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is the GMK104 the same platform as a board ZMK already runs on? | ✅ **Yes** — Evision "YKQ" / Telink TLSR9511, shared VID/PID `320F:5055`/`5088`, shared 8×16 matrix, VIA-V3 branch. Your updater is literally trademarked **YKQ**, the same developer-initials string rainy75 found inside the firmware.                                                                                                                                                                                   |
+| Can ZMK be flashed **without opening the case**?                | ✅ **Yes (confirmed)** — the GMK104 uses the **identical** stock OTA protocol rainy75 already drives: the same **YKQ `KM_USB_mode_ota_pc` v5.0.2** flasher. Every constant matches (VID/PID `320F:5055`, usage page `0xFFEF`, report ID `05`, interface 2, CRC16 poly `0xA001`, cmd `0x01`/`0x02`). rainy75's `ota_flasher.py` should talk to the GMK104 as-is; its only gate is a CRC16 integrity check, not a signature. |
+| Is this a from-scratch port?                                    | ❌ **No** — it's a **delta port**. Most of rainy75-zmk (SoC, open BLE, USB, RGB driver, DFU flow) transfers.                                                                                                                                                                                                                                                                                                               |
+| Realistic effort                                                | **Days-to-weeks** for someone comfortable with Zephyr + hardware bring-up — dominated by resolving the matrix/RGB deltas. Not a one-click flash.                                                                                                                                                                                                                                                                           |
+| What you give up                                                | **2.4 GHz dongle** (not ported anywhere), **the OLED screen** (no driver), **VIA** (replaced by ZMK Studio). USB + BLE only.                                                                                                                                                                                                                                                                                               |
 
 **Bottom line: GO, as a project** — and the no-case-opening path is very likely available,
 with a hardware SWS programmer needed only as brick insurance.
@@ -52,6 +52,7 @@ relies on, and it's a platform constant, so it should hold on the GMK104.
 ### The one thing to verify first (DFU feasibility gate)
 
 Compare the **GMK104 stock OTA report format** against rainy75's bridge flasher:
+
 - GMK104 side (already reversed here): raw HID, **UsagePage `0xFFEF`, ReportID `05`**,
   `OTA_CMD`, `crc16`, regions `code_2M`/`param_128K` — see [`03-firmware-and-flashing.md`](03-firmware-and-flashing.md).
 - rainy75 side: `reverse/tools/` (`rainy75_dfu.py`, the OTA flasher, `extract_stock_firmware.py`).
@@ -62,6 +63,7 @@ differs in detail, the flasher needs small adjustments, or you fall back to the 
 ## The GMK104 deltas to resolve (the actual work)
 
 ### 1. Matrix — the main delta
+
 - rainy75 (75%, 6 rows) wires: **cols** = `PE4-7, PA0-4, PB1-6, PC1` (16); **rows** =
   `PE0, PD2-PD6` (6).
 - The GMK104 is **full-size, 8 rows × 15 cols** (per its VIA JSON). Columns almost
@@ -71,23 +73,27 @@ differs in detail, the flasher needs small adjustments, or you fall back to the 
   `PB0 / PE1 / PE2`.
 - **How to resolve:** either (a) RE the GMK104 stock firmware's `gpio_matrix_init()`
   (we already have the image), or (b) flash a ZMK/diagnostic build and probe GPIO
-  registers the way rainy75 did (`boot_diag`-style). (b) is easier *once* the OTA flash
+  registers the way rainy75 did (`boot_diag`-style). (b) is easier _once_ the OTA flash
   path is confirmed.
 
 ### 2. RGB — count + order
+
 - Data pin `PB7` and the `PC2` LED-power MOSFET are likely identical. **LED count and the
   per-key physical order differ** (full-size ≈ 104+ LEDs vs the Rainy's 83). Need the
   GMK104's LED count and a position→LED-index map (derive from the VIA layout + probing).
 
 ### 3. Keymap / layout
+
 - Convert `ZUOYA-GMK104-USB.json` → ZMK keymap with rainy75's `via_dump_keymap.py`. The
   8×15 matrix and key positions are already in the JSON.
 
 ### 4. The OLED screen — out of scope
+
 - Color TFT (~240×135 landscape), proprietary HID upload, no ZMK driver anywhere. Leave it dark for
   a first bring-up; a driver is a separate RE project — see [`04-screen-image-tool.md`](04-screen-image-tool.md).
 
 ### 5. Battery / misc
+
 - Battery ADC likely `PD1` (platform default); confirm during bring-up.
 
 ## 2.4 GHz and the screen — feasibility
@@ -96,8 +102,9 @@ Both are the hardest pieces and both are **excluded from a first ZMK bring-up**.
 long-term outlook differs sharply:
 
 ### 2.4 GHz dongle — effectively not feasible
+
 - The dongle is a **proprietary RF link** between the keyboard's Telink radio and a
-  *separate MCU inside the USB dongle*. ZMK/Zephyr wireless is **BLE-only**; there is no
+  _separate MCU inside the USB dongle_. ZMK/Zephyr wireless is **BLE-only**; there is no
   open-source proprietary-2.4G stack for Telink (or any vendor's gaming dongle) anywhere
   public.
 - Supporting it would be a **dual-device RE project**: reverse the private RF protocol
@@ -108,6 +115,7 @@ long-term outlook differs sharply:
   required, stay on stock firmware.
 
 ### The screen — possible, but a separate sub-project
+
 - ZMK **does** have a display subsystem (Zephyr display driver + LVGL; it already drives
   SSD1306 / Nice!View). The GMK104's panel is a **~240×135 color TFT**, almost certainly an
   SPI controller of the ST7789 / GC9A01 class — so a driver path exists.
@@ -126,9 +134,9 @@ Studio — **no 2.4G, no screen** (the screen can be added later).
 ## Phased plan
 
 1. **Verify the flash path** (desk work): diff the GMK104 OTA protocol vs rainy75's flasher.
-   Decide no-case vs SWS-required. *(I can do most of this from the files already here.)*
+   Decide no-case vs SWS-required. _(I can do most of this from the files already here.)_
 2. **Backup first:** extract the stock OTA image (done — `extracted/…V0111.bin`) and, ideally,
-   acquire a Telink EVK to take a *full* flash dump (captures per-device calibration + BT MAC
+   acquire a Telink EVK to take a _full_ flash dump (captures per-device calibration + BT MAC
    at `0xFE000`) before writing anything.
 3. **Scaffold the board:** copy `zmk/boards/rainy75` → `zuoya_gmk104`, set the layout, convert
    the keymap, start matrix cols from the platform pinout, rows as best-guess.
@@ -143,7 +151,7 @@ Studio — **no 2.4G, no screen** (the screen can be added later).
 - **Linux** + a Zephyr toolchain: **Zephyr SDK 0.17.0 (exactly)**, west, `hal_telink`,
   MCUboot (pinned via rainy75's manifest), built in an **Arch distrobox**. `mcumgr` CLI.
 - **Brick insurance (strongly recommended):** a **Telink Burning EVK** (`TLSRGSOCBK56B`) —
-  the *only* confirmed SWS programmer for B91 (the open pvvx/TLSRPGM tools are TLSR82xx-only;
+  the _only_ confirmed SWS programmer for B91 (the open pvvx/TLSRPGM tools are TLSR82xx-only;
   an FTDI cannot bit-bang B91 SWS). Recovery = 3 wires to the **SWS/VCC/GND** pads by the
   MCU; SWS is **PA7**. See rainy75's `docs/recovery.md`.
 - Basic hardware tools (opening the case, a multimeter/logic probe) if you probe pins.
@@ -159,8 +167,14 @@ Studio — **no 2.4G, no screen** (the screen can be added later).
 
 ## Phase 1 result (done)
 
-- **OTA go/no-go: GO (confirmed).** The GMK104 and rainy75 ship the *same* YKQ stock OTA
+- **OTA go/no-go: GO (confirmed).** The GMK104 and rainy75 ship the _same_ YKQ stock OTA
   flasher; the protocol constants match exactly, so the no-case-opening bootstrap applies.
+- **Read-only preflight probe verified on hardware (2026-12-30):** `npm run ota-probe`
+  (from `gui/`) got the expected `05 01 08` reply from V01.11 (version field `0`, CRC
+  `0xb85531a2`). Caveat: the GMK104 stock image has `KNLT` at 0x08 with a length prefix,
+  while upstream `ota_flasher.py --info` expects the marker at 0x20 — adjust the fork's
+  parser/restore input before the first write. Step-by-step:
+  [`10-flash-runbook.md`](10-flash-runbook.md).
 - **Board scaffold created:** [`../zmk-port/boards/zuoya_gmk104/`](../zmk-port/boards/zuoya_gmk104/)
   — a draft ZMK board generated from the VIA definition (correct matrix transform + physical
   layout for all 107 keys), with the platform SoC/flash/USB/BLE/column wiring reused from

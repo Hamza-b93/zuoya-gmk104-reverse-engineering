@@ -145,6 +145,28 @@ jobs:
           path: gui/dist/*.flatpak
           if-no-files-found: error
 
+  snap-store:
+    name: Upload Snap to the Snap Store
+    needs: [gate, snap]
+    # Manual dispatch only; requires the SNAPCRAFT_STORE_CREDENTIALS secret.
+    if: github.event_name == 'workflow_dispatch' && needs.gate.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: snap
+          path: snap
+      - name: Upload when credentials are configured
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::notice::SNAPCRAFT_STORE_CREDENTIALS not set; skipping Snap Store upload."
+            exit 0
+          fi
+          sudo snap install snapcraft --classic
+          snapcraft upload --release=stable snap/*.snap
+
   release:
     name: Publish draft release
     needs: [gate, appimage, snap, flatpak]

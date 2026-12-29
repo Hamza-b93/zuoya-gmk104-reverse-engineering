@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { listWidgets, getWidget, renderWidget, widgetPreview } from "./src/widgets.js";
-import { statsSvg, svgFrame } from "./src/render.js";
+import { statsSvg, svgFrame, clockSvg } from "./src/render.js";
 import { PIXEL_COUNT, buildFramebuffer, imageToReports } from "./src/screen.js";
 
 test("listWidgets exposes clock and sysmon with intervals", () => {
@@ -31,6 +31,16 @@ test("widgetPreview returns a PNG data URL", async () => {
 test("unknown widget id throws", () => {
   assert.equal(getWidget("nope"), null);
   assert.throws(() => renderWidget("nope"), /unknown widget/);
+});
+
+test("clockSvg renders time, date and the year below the date", () => {
+  const svg = clockSvg({ time: "12:34", date: "Wed 30 Dec", year: "2026" });
+  assert.match(svg, /12:34/);
+  assert.match(svg, /Wed 30 Dec/);
+  assert.match(svg, />2026</);
+  // The year sits on a lower baseline than the date.
+  const y = (label) => Number(svg.match(new RegExp(`y="(\\d+)"[^>]*>${label}<`))?.[1] ?? 0);
+  assert.ok(y("2026") > y("Wed 30 Dec"), "year is below the date");
 });
 
 test("statsSvg renders rows with and without meters", () => {

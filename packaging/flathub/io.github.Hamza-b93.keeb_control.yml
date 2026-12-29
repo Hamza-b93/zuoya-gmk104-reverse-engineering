@@ -1,0 +1,64 @@
+# Flathub manifest for Keeb Control.
+# Target repo: https://github.com/flathub/io.github.Hamza-b93.keeb_control
+#
+# Submission prerequisites (see README.md in this folder):
+#   1. Generate node-sources.json from gui/package-lock.json with
+#      `flatpak-node-generator` and place it next to this manifest.
+#   2. Match the app-id/desktop/icon/metainfo filenames.
+#   3. Open a PR to flathub/io.github.Hamza-b93.keeb_control.
+app-id: io.github.Hamza-b93.keeb_control
+runtime: org.freedesktop.Platform
+runtime-version: "23.08"
+sdk: org.freedesktop.Sdk
+base: io.electronjs.Electron2.BaseApp
+base-version: "23.08"
+command: keeb-control
+separate-locales: false
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=all # hidraw: VIA 0xFF60 / screen 0xFF1C / OTA 0xFFEF
+  - --filesystem=xdg-run/pipewire-0
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.mpris.MediaPlayer2.*
+  - --filesystem=~/.steam:ro
+  - --filesystem=~/.config/Steam:ro
+  - --filesystem=~/.local/share/Steam:ro
+  - --filesystem=~/.var/app/com.valvesoftware.Steam:ro
+  - --filesystem=~/.local/share/lutris:ro
+modules:
+  - name: keeb-control
+    buildsystem: simple
+    build-options:
+      env:
+        ELECTRON_CACHE: /run/build/keeb-control/flatpak-node/electron-cache
+        npm_config_offline: "true"
+    build-commands:
+      - cd gui && npm ci --offline --cache ../flatpak-node/npm-cache --include=dev
+      - cd gui && npx electron-builder --linux dir --config.directories.output=dist
+      - install -d /app/keeb-control
+      - cp -r gui/dist/linux-unpacked/* /app/keeb-control/
+      - install -Dm755 keeb-control.sh /app/bin/keeb-control
+      - install -Dm644 ZUOYA-GMK104-USB.json /app/keeb-control/resources/ZUOYA-GMK104-USB.json
+      - install -Dm644 io.github.Hamza-b93.keeb_control.desktop
+        /app/share/applications/io.github.Hamza-b93.keeb_control.desktop
+      - install -Dm644 io.github.Hamza-b93.keeb_control.metainfo.xml
+        /app/share/metainfo/io.github.Hamza-b93.keeb_control.metainfo.xml
+      - install -Dm644 io.github.Hamza-b93.keeb_control.png
+        /app/share/icons/hicolor/512x512/apps/io.github.Hamza-b93.keeb_control.png
+    sources:
+      - type: git
+        url: https://github.com/Hamza-b93/zuoya-gmk104-reverse-engineering.git
+        tag: v0.1.3
+      - type: file
+        path: node-sources.json
+      - type: file
+        path: keeb-control.sh
+      - type: file
+        path: io.github.Hamza-b93.keeb_control.desktop
+      - type: file
+        path: io.github.Hamza-b93.keeb_control.metainfo.xml
+      - type: file
+        path: io.github.Hamza-b93.keeb_control.png

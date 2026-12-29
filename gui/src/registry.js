@@ -43,6 +43,26 @@ export function matchKeyboard(vendorId, productId) {
   );
 }
 
+// Pick the keyboard to drive from a list of HID interfaces (e.g. node-hid
+// devices). Prefers one exposing the VIA interface, then matches it against the
+// registry. Returns null when no usable device is present; `entry` is null for
+// an unknown board (the caller shows the "unsupported board" state).
+export function detectBoard(devices = []) {
+  const list = (Array.isArray(devices) ? devices : []).filter(
+    (d) => d && Number.isInteger(d.vendorId) && Number.isInteger(d.productId)
+  );
+  if (list.length === 0) return null;
+  const chosen = list.find((d) => d.usagePage === USAGE.VIA) ?? list[0];
+  const entry = matchKeyboard(chosen.vendorId, chosen.productId);
+  return {
+    vendorId: chosen.vendorId,
+    productId: chosen.productId,
+    product: chosen.product ?? chosen.manufacturer ?? null,
+    hasVia: list.some((d) => d.usagePage === USAGE.VIA),
+    entry,
+  };
+}
+
 export function usageLabel(usagePage) {
   for (const [name, page] of Object.entries(USAGE)) if (page === usagePage) return name;
   return null;

@@ -34,7 +34,7 @@
             <h2>Device</h2>
             <button id="btn-detect">Detect</button>
             <button id="btn-board-load" class="ghost">Load keyboard…</button>
-            <button id="btn-board-reset" class="ghost">Use GMK104</button>
+            <button id="btn-board-reset" class="ghost">Auto-detect board</button>
           </div>
           <div id="device-status" class="status">Not detected yet.</div>
           <ul id="device-list" class="list"></ul>
@@ -97,21 +97,16 @@
           <div id="keyboard" class="keyboard"></div>
           <div class="encoder">
             <span class="encoder-title">Encoder</span>
-            <label
-              >Clockwise
-              <select id="enc-cw"></select
-            ></label>
-            <label
-              >Counter-clockwise
-              <select id="enc-ccw"></select
-            ></label>
+            <span class="muted">Clockwise: Volume Up (firmware-fixed)</span>
+            <span class="muted">Counter-clockwise: Volume Down (firmware-fixed)</span>
             <label
               >Press
               <select id="enc-press"></select
             ></label>
             <p class="muted encoder-note">
-              Writes to matrix keys 5,4 / 5,6 / 5,7 on the current layer. Which of 5,4 and 5,6 is
-              clockwise is a guess until checked on hardware.
+              Verified on hardware (stock V01.11): rotation always sends Consumer Volume Up (0xE9) /
+              Volume Down (0xEA), and remapping cells 5,4 / 5,6 does not change it (they are
+              placeholders). Press is matrix cell 5,7 and is remappable here.
             </p>
           </div>
         </section>
@@ -203,6 +198,7 @@
             run.
           </div>
           <div id="kanata-detect" class="kanata-detect"></div>
+          <div id="kanata-help" class="kanata-help" hidden></div>
           <textarea
             id="kanata-config"
             class="kanata-config"
@@ -249,7 +245,7 @@
                   Raw index <em id="effect-val">0</em>
                   <span class="muted">firmware mode — provisional until hardware-verified</span>
                 </span>
-                <input id="effect" type="range" min="0" max="40" value="0" />
+                <input id="effect" type="range" min="0" max="18" value="0" />
               </label>
               <label class="slider-row">
                 <span class="slider-label">Brightness <em id="brightness-val">0</em></span>
@@ -289,10 +285,14 @@
           </div>
           <p class="muted light-note">
             Changes apply live as you drag, and the preview above simulates them in-app.
-            <strong>Save to keyboard</strong> persists them to flash so they survive a replug. Named
-            effects map to provisional firmware mode indices — if one looks wrong on the real board,
-            use the <strong>Raw index</strong> slider to find the matching mode and tell us the
-            number.
+            <strong>Save to keyboard</strong> persists them to flash so they survive a replug. The
+            effect list is the firmware's real 19-mode VIA menu. <em>Static (Normal)</em> (6) is the
+            board's static/solid mode (confirmed in the stock Windows tool), but its R/G/B palette
+            lives in the vendor protocol — via VIA hue/sat it shows a steady multi-colour pattern
+            (white at saturation 0), not one hue. <em>Mix colour</em> (4) keeps all keys one colour
+            but cycles it; <em>Breathe</em> (5) is a spatial gradient. The
+            <strong>Raw index</strong>
+            slider can still probe any firmware mode directly.
           </p>
         </section>
 
@@ -333,9 +333,10 @@
             <pre id="gl-setup-cfg" class="gl-pre"></pre>
           </details>
           <p class="muted light-note">
-            Cues map live match state to the lighting above. When you’re not in a live game the
-            board is left on your own settings. Effect indices are provisional until
-            hardware-verified, same as the RGB panel.
+            Cues map live match state to the lighting above (steady cues use the board’s
+            <code>LIGHT_MODE</code> / 6, pulses use <code>BREATHE_MODE</code> / 5; the firmware has
+            no single-colour steady mode, so cue hues may not render as exact colours). When you’re
+            not in a live game the board is left on your own settings.
           </p>
         </section>
 

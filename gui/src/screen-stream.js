@@ -3,9 +3,9 @@
 // uploading, only the most recent queued frame is kept, so a fast data source
 // never backs up a queue of stale frames.
 //
-// A full 240x135 frame is ~1177 HID reports; USB HID caps near 1 report/ms, so
-// expect ~1-1.5 s per frame. Fine for clocks and game stats (slow-changing),
-// not for video. `delayMs` is the inter-report delay (keep it small for streaming).
+// A full 240x135 frame is 1177 HID reports. Measured on the GMK104: ~1.7 s per
+// frame at delayMs=0 (~0.59 fps) and ~2.8 s at delayMs=1 (~0.35 fps). Fine for
+// clocks and slow game stats, not video. `delayMs` is the inter-report delay.
 import { Worker } from "node:worker_threads";
 import { getTarget } from "./device.js";
 

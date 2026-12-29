@@ -14,6 +14,10 @@ let hid = null;
 let pending = null;
 let busy = false;
 let closed = false;
+// METADATA only on the first frame of a handle session: re-sending it makes the
+// firmware re-apply its saved lighting (turning the LEDs back on after the
+// on-board LED-off button). Follow-up frames render without it.
+let needsMetadata = true;
 
 async function drain() {
   busy = true;
@@ -22,13 +26,23 @@ async function drain() {
       const rgb = pending;
       pending = null;
       hid ??= openInterface(USAGE.SCREEN);
-      for (const report of buildReports(buildFramebuffer(rgb))) {
+      const reports = buildReports(buildFramebuffer(rgb), { metadata: needsMetadata });
+      needsMetadata = false;
+      for (const report of reports) {
         if (closed) return;
         hid.write(Array.from(report));
         if (delayMs > 0) await sleep(delayMs);
       }
     }
   } catch (e) {
+    // Reopen + re-init the panel on the next frame after a failed write.
+    try {
+      hid?.close();
+    } catch {
+      /* already gone */
+    }
+    hid = null;
+    needsMetadata = true;
     parentPort.postMessage({ type: "error", message: e.message });
   } finally {
     busy = false;

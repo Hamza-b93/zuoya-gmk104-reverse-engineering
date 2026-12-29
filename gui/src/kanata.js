@@ -159,3 +159,55 @@ export function generateKanataConfig(keys, { name = "ZUOYA GMK104" } = {}) {
 
   return { config, mapped: seen.size, skipped };
 }
+
+// Default port for Kanata's optional TCP server (`kanata --port 1337`), which
+// the "Kanata layer" screen widget connects to (Phase 4).
+export const DEFAULT_KANATA_PORT = 1337;
+
+// Arguments used when the app starts kanata: run the config with the TCP server
+// enabled so the layer widget can follow layer changes.
+export function kanataRunArgs(configPath, { port = DEFAULT_KANATA_PORT } = {}) {
+  return ["--cfg", configPath, "--port", String(port)];
+}
+
+// --- Permissions / environment doctor (Phase 3) ---
+export const UINPUT_RULE_PATH = "/etc/udev/rules.d/93-kanata-uinput.rules";
+export const UINPUT_RULE =
+  'KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"';
+
+// Explain what still needs fixing before Kanata can run, with copyable commands.
+// Pure: fed the probe results so it is testable without a kanata binary/device.
+export function kanataPermissionHelp({ installed, uinput, platform = "linux" }) {
+  const steps = [];
+  if (!installed) {
+    steps.push({
+      label: "Install Kanata",
+      detail: "Arch: yay -S kanata · or download a release from https://github.com/jtroo/kanata",
+    });
+  }
+  if (!uinput) {
+    if (platform === "linux") {
+      steps.push({ label: "Load the uinput module", command: "sudo modprobe uinput" });
+      steps.push({
+        label: "Allow the input group to use /dev/uinput",
+        command: `printf '%s\n' '${UINPUT_RULE}' | sudo tee ${UINPUT_RULE_PATH}`,
+      });
+      steps.push({
+        label: "Join the input group, then log out and back in",
+        command: 'sudo usermod -aG input "$USER"',
+      });
+      steps.push({
+        label: "Reload udev rules",
+        command: "sudo udevadm control --reload-rules && sudo udevadm trigger",
+      });
+    } else {
+      steps.push({
+        label: "Grant virtual-keyboard permission",
+        detail:
+          "Kanata needs OS permission to create a virtual keyboard (uinput on Linux). " +
+          "See https://github.com/jtroo/kanata for your platform.",
+      });
+    }
+  }
+  return { ready: installed && uinput, steps };
+}

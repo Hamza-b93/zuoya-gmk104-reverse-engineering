@@ -102,6 +102,10 @@ async function pollConnection() {
   if (res.data.key !== connection.key) {
     connection.key = res.data.key;
     detectDevices({ quiet: true });
+    // The main process re-detects the board on hotplug; mirror it in the UI.
+    window.zuoya.boardStatus().then((r) => {
+      if (r.ok) showBoard(r.data);
+    });
   }
 }
 
@@ -115,10 +119,13 @@ let boardId = null;
 function showBoard(board) {
   const changed = board.id !== boardId;
   boardId = board.id;
-  setStatus(
-    $("board-status"),
-    `Keyboard: ${board.name}${board.gmk ? "" : " · keymap only (screen, lighting, widgets off)"}`
-  );
+  const ids = [board.vendorId, ...(board.productIds ?? [])].filter(Boolean).join(":");
+  const note = board.unsupported
+    ? ` (${ids}) · unsupported — run "npm run doctor" or “Load keyboard…”`
+    : board.gmk
+      ? ""
+      : " · keymap only (screen, lighting, widgets off)";
+  setStatus($("board-status"), `Keyboard: ${board.name}${note}`, board.unsupported ? "err" : "");
   document.querySelectorAll("[data-gmk-only]").forEach((el) => {
     el.style.display = board.gmk ? "" : "none";
   });
@@ -127,6 +134,7 @@ function showBoard(board) {
   }
   if (changed) {
     state.layout = null; // the keymap layout comes from the new definition
+    state.layerCount = 1;
     if (document.querySelector(".tab.active")?.dataset.view === "keymap") ensureLayout();
   }
 }
@@ -282,9 +290,10 @@ const state = {
   selected: null, // { row, col, el }
 };
 
-// Build a code -> label map from the palette the main process sends.
-function buildLabelMap(palette) {
+// Build a code -> label map from the palette and full keycode name table.
+function buildLabelMap(palette, labels = {}) {
   const map = new Map();
+  for (const [code, label] of Object.entries(labels)) map.set(Number(code), label);
   for (const group of palette) for (const { code, label } of group.items) map.set(code, label);
   return (code) => map.get(code) ?? `0x${code.toString(16).padStart(4, "0")}`;
 }
@@ -304,7 +313,7 @@ async function ensureLayout() {
     return false;
   }
   state.layout = res.data;
-  state.labelFor = buildLabelMap(res.data.palette);
+  state.labelFor = buildLabelMap(res.data.palette, res.data.labels);
   state.groupFor = buildGroupMap(res.data.palette);
   buildVizLegend(res.data.palette);
   renderLayerTabs();
@@ -353,13 +362,10 @@ function renderKeyboard() {
   paintKeycaps();
 }
 
-// Encoder bindings live on fixed matrix keys. Clockwise vs counter-clockwise is
-// provisional (see the note in index.html).
-const ENCODER_KEYS = [
-  { id: "enc-cw", row: 5, col: 4 },
-  { id: "enc-ccw", row: 5, col: 6 },
-  { id: "enc-press", row: 5, col: 7 },
-];
+// Encoder press lives on fixed matrix cell 5,7 and is remappable. Rotation is
+// firmware-fixed Consumer Volume Up/Down on stock V01.11 (hardware-verified), so
+// cells 5,4/5,6 are placeholders and are not exposed as editable bindings.
+const ENCODER_KEYS = [{ id: "enc-press", row: 5, col: 7 }];
 
 function populateEncoder() {
   for (const { id } of ENCODER_KEYS) {
@@ -919,7 +925,7 @@ const kanata = { loaded: false, seq: 0, last: null };
 async function detectKanata() {
   const res = await window.zuoya.kanataDetect();
   if (!res.ok) return;
-  const { installed, version, uinput } = res.data;
+  const { installed, version, uinput, help } = res.data;
   const parts = [
     installed ? `✓ kanata ${version ? `(${version})` : "found"}` : "✗ kanata not on PATH",
     uinput ? "✓ /dev/uinput writable" : "✗ /dev/uinput not writable",
@@ -927,6 +933,20 @@ async function detectKanata() {
   const el = $("kanata-detect");
   el.textContent = parts.join("   ·   ");
   el.className = "kanata-detect" + (installed && uinput ? " ok" : " warn");
+  const helpEl = $("kanata-help");
+  const steps = help?.steps ?? [];
+  helpEl.hidden = steps.length === 0;
+  helpEl.textContent = steps.length
+    ? "Setup needed:\n" +
+      steps
+        .map(
+          (st, i) =>
+            `${i + 1}. ${st.label}\n` +
+            (st.command ? `   $ ${st.command}\n` : "") +
+            (st.detail ? `   ${st.detail}\n` : "")
+        )
+        .join("")
+    : "";
 }
 
 async function ensureKanata() {
@@ -1077,78 +1097,161 @@ function hsvToCss(h, s, v = 1) {
 }
 
 // --- effect catalog ----------------------------------------------------------
-// Each effect maps a firmware mode `index` to an in-app simulator `led(c, k, t)`
-// returning a CSS color for one key. Indices follow the conventional QMK
-// RGB-Matrix ordering and are PROVISIONAL until confirmed on hardware (the raw
-// index slider stays available to probe the board's real modes). `c` carries the
-// live controls {h, s, v in 0..1, speed 0..1, w, h}; `k` is a key {cx, cy, rnd,
-// order}; `t` is seconds.
-const EFFECTS = [
-  { index: 1, name: "Solid color", animated: false, led: (c) => hsvCss(c.h, c.s, c.v) },
-  {
-    index: 2,
-    name: "Breathing",
-    animated: true,
-    led: (c, k, t) => {
-      const b = 0.12 + 0.88 * (0.5 + 0.5 * Math.sin(t * (0.5 + c.speed * 3)));
-      return hsvCss(c.h, c.s, c.v * b);
-    },
-  },
-  {
-    index: 3,
-    name: "Gradient (static)",
-    animated: false,
-    led: (c, k) => hsvCss(c.h + (k.cx / c.w) * 0.5, c.s, c.v),
-  },
-  {
-    index: 4,
-    name: "Rainbow wave",
+// The real GMK104 effect menu (menus → Lighting → Backlight → Effect in the VIA
+// JSON) comes from the main process via lighting:effects; these names are the
+// fallback used before it loads. IMPORTANT: 1 is Wave and 6 (LIGHT_MODE) is the
+// steady/solid-colour mode — NOT conventional QMK's 1 = Solid! Each id also has
+// an approximate in-app simulator led(c, k, t) for the preview keyboard.
+const FALLBACK_EFFECTS = [
+  { id: 0, key: "OFF_MODE", name: "Off" },
+  { id: 1, key: "WAVE_MODE", name: "Wave" },
+  { id: 2, key: "COLOUR_CLOUD_MODE", name: "Colour cloud" },
+  { id: 3, key: "VORTEX_MODE", name: "Vortex" },
+  { id: 4, key: "MIX_COLOUR_MODE", name: "Mix colour (uniform, cycles)" },
+  { id: 5, key: "BREATHE_MODE", name: "Breathe (gradient)" },
+  { id: 6, key: "LIGHT_MODE", name: "Static (Normal)" },
+  { id: 7, key: "SLOWLY_OFF_MODE", name: "Slowly off" },
+  { id: 8, key: "STONE_MODE", name: "Stone" },
+  { id: 9, key: "LASER_MODE", name: "Laser" },
+  { id: 10, key: "STARRY_MODE", name: "Starry" },
+  { id: 11, key: "FLOWERS_OPEN_MODE", name: "Flowers open" },
+  { id: 12, key: "TRAVERSE_MODE", name: "Traverse" },
+  { id: 13, key: "WAVE_BAR_MODE", name: "Wave bar" },
+  { id: 14, key: "METEOR_MODE", name: "Meteor" },
+  { id: 15, key: "RAIN_MODE", name: "Rain" },
+  { id: 16, key: "SCAN_MODE", name: "Scan" },
+  { id: 17, key: "TRIGGER_COLOUR_MODE", name: "Trigger colour" },
+  { id: 18, key: "CENTER_SPREAD_MODE", name: "Centre spread" },
+];
+const LIGHTING_EFFECTS = [];
+let lightingEffectsLoaded = false;
+const effectList = () => (LIGHTING_EFFECTS.length ? LIGHTING_EFFECTS : FALLBACK_EFFECTS);
+function effectFor(index) {
+  const list = effectList();
+  return list.find((e) => e.id === Number(index)) ?? list.find((e) => e.id === 6) ?? list[0];
+}
+
+// Preview simulators per firmware effect id. `c` = {h,s,v,speed,w,h2,w2};
+// `k` = key {cx,cy,rnd}; `t` = seconds. Approximations for the UI only.
+const EFFECT_SIMS = {
+  0: { animated: false, led: () => "#000000" },
+  1: {
     animated: true,
     led: (c, k, t) => hsvCss(k.cx / c.w - t * (0.05 + c.speed * 0.5), c.s, c.v),
   },
-  {
-    index: 5,
-    name: "Spectrum cycle",
+  2: {
     animated: true,
-    led: (c, k, t) => hsvCss(t * (0.03 + c.speed * 0.3), c.s, c.v),
+    led: (c, k, t) => {
+      const n = 0.5 + 0.5 * Math.sin(t * (0.5 + c.speed * 2) + k.rnd * 6.28 + k.cx * 0.2);
+      return hsvCss(c.h + 0.08 * n, c.s, c.v * (0.45 + 0.55 * n));
+    },
   },
-  {
-    index: 6,
-    name: "Swirl",
+  3: {
     animated: true,
     led: (c, k, t) => {
       const ang = Math.atan2(k.cy - c.h2, k.cx - c.w2) / (2 * Math.PI);
       return hsvCss(ang + t * (0.04 + c.speed * 0.4), c.s, c.v);
     },
   },
-  {
-    index: 7,
-    name: "Reactive ripple",
+  4: {
+    animated: true,
+    led: (c, k, t) =>
+      hsvCss(c.h + (k.cx / c.w) * 0.5 + (k.cy / c.h) * 0.2 + t * (0.03 + c.speed * 0.3), c.s, c.v),
+  },
+  5: {
+    animated: true,
+    led: (c, k, t) => {
+      const b = 0.12 + 0.88 * (0.5 + 0.5 * Math.sin(t * (0.5 + c.speed * 3)));
+      return hsvCss(c.h, c.s, c.v * b);
+    },
+  },
+  6: { animated: false, led: (c) => hsvCss(c.h, c.s, c.v) }, // steady solid colour
+  7: {
+    animated: true,
+    led: (c, k, t) => hsvCss(c.h, c.s, c.v * (1 - ((t * (0.15 + c.speed * 0.6)) % 1))),
+  },
+  8: {
+    animated: false,
+    led: (c, k) => hsvCss(c.h, c.s, c.v * (0.35 + 0.65 * k.rnd)),
+  },
+  9: {
+    animated: true,
+    led: (c, k, t) => {
+      const p = 0.5 + 0.5 * Math.sin(k.cx * 0.5 - t * (2 + c.speed * 8));
+      return hsvCss(c.h, c.s, c.v * (p > 0.85 ? 1 : 0.08));
+    },
+  },
+  10: {
+    animated: true,
+    led: (c, k, t) => {
+      const p = 0.5 + 0.5 * Math.sin(t * (1 + c.speed * 5) + k.rnd * 40);
+      return hsvCss(c.h, c.s, c.v * Math.max(0, (p - 0.7) / 0.3));
+    },
+  },
+  11: {
     animated: true,
     led: (c, k, t) => {
       const d = Math.hypot(k.cx - c.w2, k.cy - c.h2);
-      const phase = t * (1 + c.speed * 6) - d * 0.5;
-      const p = Math.max(0, Math.sin(phase));
-      return hsvCss(c.h, c.s, c.v * (0.1 + 0.9 * p * p));
+      const p = 0.5 + 0.5 * Math.sin(d * 1.2 - t * (1 + c.speed * 4));
+      return hsvCss(c.h + 0.1 * p, Math.max(c.s, 0.5), c.v * (0.15 + 0.85 * p));
     },
   },
-  {
-    index: 8,
-    name: "Raindrops",
+  12: {
     animated: true,
     led: (c, k, t) => {
-      // Each key drifts through its own sine, offset by a stable random phase.
+      const p = 0.5 + 0.5 * Math.sin((k.cx + k.cy) * 0.4 - t * (1 + c.speed * 5));
+      return hsvCss(c.h, c.s, c.v * (0.15 + 0.85 * p));
+    },
+  },
+  13: {
+    animated: true,
+    led: (c, k, t) => {
+      const p = 0.5 + 0.5 * Math.sin(k.cx * 0.6 - t * (1 + c.speed * 4));
+      return hsvCss(c.h, c.s, c.v * p);
+    },
+  },
+  14: {
+    animated: true,
+    led: (c, k, t) => {
+      const head = ((t * (0.2 + c.speed * 0.8) + k.cy / c.h) % 1) * c.w;
+      const band = Math.max(0, 1 - Math.abs(k.cx - head) / 6);
+      return hsvCss(c.h, c.s, c.v * Math.max(0.06, band));
+    },
+  },
+  15: {
+    animated: true,
+    led: (c, k, t) => {
       const p = 0.5 + 0.5 * Math.sin(t * (0.6 + c.speed * 3) + k.rnd * Math.PI * 2);
-      const lit = Math.max(0, (p - 0.55) / 0.45); // only the top ~45% lights up
-      const hue = c.s < 0.05 ? k.rnd : c.h; // white sat -> random hues
+      const lit = Math.max(0, (p - 0.55) / 0.45);
+      const hue = c.s < 0.05 ? k.rnd : c.h;
       return hsvCss(hue, Math.max(c.s, 0.6), c.v * lit);
     },
   },
-];
-const EFFECT_BY_INDEX = new Map(EFFECTS.map((e) => [e.index, e]));
-function effectFor(index) {
-  return EFFECT_BY_INDEX.get(index) ?? EFFECTS[0]; // unknown index -> solid fallback
-}
+  16: {
+    animated: true,
+    led: (c, k, t) => {
+      const x = ((t * (0.2 + c.speed * 0.8)) % 1) * c.w;
+      const lit = Math.max(0, 1 - Math.abs(k.cx - x) / 5);
+      return hsvCss(c.h, c.s, c.v * Math.max(0.08, lit));
+    },
+  },
+  17: {
+    animated: true,
+    led: (c, k, t) => {
+      const step = Math.floor(t * (2 + c.speed * 8));
+      const hit = Math.sin((step + 1) * 12.9898 + k.rnd * 78.233) > 0.85;
+      return hsvCss(c.h, c.s, c.v * (hit ? 1 : 0.15));
+    },
+  },
+  18: {
+    animated: true,
+    led: (c, k, t) => {
+      const d = Math.hypot(k.cx - c.w2, k.cy - c.h2);
+      const p = Math.max(0, Math.sin(t * (1 + c.speed * 5) - d * 0.5));
+      return hsvCss(c.h, c.s, c.v * (0.1 + 0.9 * p * p));
+    },
+  },
+};
 
 // --- preview keyboard --------------------------------------------------------
 const PREVIEW_UNIT = 26; // px per 1u in the preview (smaller than the editor's)
@@ -1187,6 +1290,7 @@ function buildLightPreview() {
 
 function renderPreviewFrame() {
   const eff = effectFor(lighting.effectIndex);
+  const sim = EFFECT_SIMS[eff.id] ?? EFFECT_SIMS[6];
   const c = {
     h: Number($("hue").value) / 255,
     s: Number($("sat").value) / 255,
@@ -1198,9 +1302,9 @@ function renderPreviewFrame() {
   };
   const t = (performance.now() - lightPreview.start) / 1000;
   for (const led of lightPreview.leds) {
-    led.el.style.background = eff.led(c, led, t);
+    led.el.style.background = sim.led(c, led, t);
   }
-  $("light-preview-note").textContent = eff.animated
+  $("light-preview-note").textContent = sim.animated
     ? `${eff.name} — animated`
     : `${eff.name} — static`;
 }
@@ -1223,8 +1327,9 @@ function stopLightAnim() {
 // --- effect dropdown + color picker wiring -----------------------------------
 function buildEffectMenu() {
   const sel = $("effect-mode");
-  if (sel.options.length) return;
-  sel.innerHTML = EFFECTS.map((e) => `<option value="${e.index}">${e.name}</option>`).join("");
+  sel.innerHTML = effectList()
+    .map((e) => `<option value="${e.id}">${e.name}</option>`)
+    .join("");
 }
 function setEffectIndex(index, { pushLive } = {}) {
   lighting.effectIndex = index;
@@ -1258,6 +1363,13 @@ function reflectLight(values) {
 }
 
 async function ensureLighting() {
+  if (!lightingEffectsLoaded) {
+    lightingEffectsLoaded = true;
+    const fx = await window.zuoya.lightingEffects();
+    if (fx.ok && Array.isArray(fx.data)) {
+      LIGHTING_EFFECTS.splice(0, LIGHTING_EFFECTS.length, ...fx.data);
+    }
+  }
   buildEffectMenu();
   if (await ensureLayout()) buildLightPreview();
   startLightAnim();
@@ -2105,8 +2217,7 @@ function placeNewElement(type) {
   const h = el.h ?? 12;
   const step = h + METER_GAP;
   const meters = layoutEd.schema.elements.filter((e) => e.type === "meter");
-  const collides = (y) =>
-    meters.some((m) => meterRowsOverlap(y, h, m.y ?? 0, m.h ?? h));
+  const collides = (y) => meters.some((m) => meterRowsOverlap(y, h, m.y ?? 0, m.h ?? h));
   // 1) Scan downward from the default slot for the first gap that fits on-panel
   //    (this also reuses space freed by deleting a meter in the middle).
   for (let y = el.y; y + h <= LAYOUT_PANEL_H; y += step) {

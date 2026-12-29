@@ -9,7 +9,23 @@ export const GMK_BOARD = {
   vendorId: 0x320f,
   productIds: [0x5055, 0x5088],
   gmk: true,
+  viaFile: "ZUOYA-GMK104-USB.json",
 };
+
+// A VIA-capable board with no definition yet: the GUI shows a graceful
+// "unsupported" state pointing at `npm run doctor` / "Load keyboard…".
+export function unsupportedBoard({ vendorId, productId, product } = {}) {
+  const hex = (n) => `0x${(n ?? 0).toString(16).padStart(4, "0")}`;
+  return {
+    id: `unsupported-${hex(vendorId)}-${hex(productId)}`,
+    name: product || "Unknown keyboard",
+    vendorId: vendorId ?? 0,
+    productIds: productId == null ? [] : [productId],
+    gmk: false,
+    unsupported: true,
+    layout: null,
+  };
+}
 
 // VIA definitions store IDs as hex strings ("0x320F") or numbers.
 function parseId(value, label) {
@@ -43,6 +59,7 @@ export function describeBoard(board) {
     id: board.id,
     name: board.name,
     gmk: board.gmk,
+    unsupported: !!board.unsupported,
     vendorId: hex(board.vendorId),
     productIds: board.productIds.map(hex),
   };

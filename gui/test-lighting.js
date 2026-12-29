@@ -3,12 +3,16 @@
 // Run:  node --test test-lighting.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   getLighting,
   setLighting,
   saveLighting,
   RGB_MATRIX_CHANNEL,
   LIGHT_VALUE,
+  LIGHTING_EFFECTS,
+  BREATHE_EFFECT,
+  STATIC_EFFECT,
 } from "./src/lighting.js";
 
 // Fake node-hid device: holds the four RGB-Matrix values and answers VIA
@@ -115,4 +119,33 @@ test("saveLighting issues the custom-save command", () => {
   const dev = fakeKeeb({ brightness: 99 });
   saveLighting(dev);
   assert.deepEqual(dev.saved, dev.store);
+});
+
+test("Lighting effects match the bundled VIA definition's firmware menu", () => {
+  const def = JSON.parse(
+    readFileSync(new URL("../ZUOYA-GMK104-USB.json", import.meta.url), "utf8")
+  );
+  const backlight = def.menus[0].content.find((m) => m.label === "Backlight").content;
+  const effect = backlight.find((c) => c.label === "Effect");
+  assert.deepEqual(
+    LIGHTING_EFFECTS.map(({ id, key }) => ({ id, key })),
+    effect.options.map(([key, id]) => ({ id, key }))
+  );
+  // The firmware's own indices: LIGHT_MODE=6 is the steady pattern, BREATHE_MODE=5 pulses.
+  assert.equal(LIGHTING_EFFECTS.find((e) => e.id === STATIC_EFFECT).key, "LIGHT_MODE");
+  assert.equal(LIGHTING_EFFECTS.find((e) => e.id === BREATHE_EFFECT).key, "BREATHE_MODE");
+  // Channel/value ids agree with the VIA JSON control mapping too.
+  for (const [label, valueId] of [
+    ["Brightness", LIGHT_VALUE.brightness],
+    ["Effect", LIGHT_VALUE.effect],
+    ["Effect Speed", LIGHT_VALUE.speed],
+    ["Color", LIGHT_VALUE.color],
+  ]) {
+    const c = backlight.find((x) => x.label === label);
+    assert.deepEqual(c.content, [
+      `id_qmk_rgb_matrix_${label.toLowerCase().replace(" ", "_")}`,
+      RGB_MATRIX_CHANNEL,
+      valueId,
+    ]);
+  }
 });

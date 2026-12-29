@@ -8,6 +8,7 @@ import {
   PIXEL_BYTES,
   PIXEL_COUNT,
   imageToReports,
+  buildReports,
   buildFramebuffer,
   withChecksum,
 } from "./src/screen.js";
@@ -77,4 +78,25 @@ test("RGB565 is encoded big-endian for primary and extreme colours", () => {
 
 test("rejects an image that is not 240x135 RGB888", () => {
   assert.throws(() => buildFramebuffer(Buffer.alloc(10)), /expected/);
+});
+
+test("follow-up frames can omit the METADATA report (avoids lighting reset)", () => {
+  const fb = buildFramebuffer(solid(0, 0, 0));
+  const full = buildReports(fb);
+  const followUp = buildReports(fb, { metadata: false });
+  assert.equal(full.length, 1177);
+  assert.equal(followUp.length, full.length - 1);
+  assert.equal(
+    full.some((r) => r[3] === 0x06),
+    true
+  );
+  assert.equal(
+    followUp.some((r) => r[3] === 0x06),
+    false
+  );
+  // Everything except the METADATA report is identical.
+  assert.deepEqual(
+    followUp,
+    full.filter((r) => r[3] !== 0x06)
+  );
 });

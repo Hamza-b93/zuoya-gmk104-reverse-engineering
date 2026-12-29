@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Keeb Control
+Comment=Configure the ZUOYA GMK104 and compatible VIA keyboards + screen
+Exec=keeb-control
+Icon=io.github.Hamza-b93.keeb_control
+Terminal=false
+Categories=Utility;
+Keywords=keyboard;VIA;hidraw;remap;GMK104;
+StartupWMClass=keeb-control

@@ -16,7 +16,7 @@
 						{
 							"label": "Brightness",
 							"type": "range",
-							"options": [0, 9],
+							"options": [0, 4],
 							"content": ["id_qmk_rgb_matrix_brightness", 3, 1]
 						},
 						{
@@ -50,7 +50,7 @@
 							"showIf": "{id_qmk_rgb_matrix_effect} != 0",
 							"label": "Effect Speed",
 							"type": "range",
-							"options": [0, 4],
+							"options": [0, 255],
 							"content": ["id_qmk_rgb_matrix_effect_speed", 3, 3]
 						},
 						{
@@ -89,7 +89,7 @@
 			[
 				{"y":-1},
 				{ "c":"#777777" },
-				{ "w":1.0,  "h":1.0,  "x":0.0 },  "7,13",
+				{ "w":1.0,  "h":1.0,  "x":0.0 },  "0,0",
 				{ "c":"#aaaaaa" },
 				{ "w":1.0,  "h":1.0,  "x":1.0 },  "0,1",
 				{ "w":1.0,  "h":1.0,  "x":0.0 },  "0,2",

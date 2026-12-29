@@ -12,6 +12,7 @@ import {
   stopNotificationMonitor,
 } from "./providers/notifications.js";
 import { withStatusBar } from "./providers/keyboard-status.js";
+import { kanataScene, ensureKanataClient, stopKanataClient } from "./providers/kanata-layers.js";
 
 const pct = (n) => Math.round(n);
 
@@ -68,7 +69,8 @@ export const WIDGETS = [
         minute: "2-digit",
       });
       const date = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
-      return clockSvg({ time, date });
+      const year = String(now.getFullYear());
+      return clockSvg({ time, date, year });
     },
   },
   {
@@ -122,6 +124,22 @@ export const WIDGETS = [
     },
     scene() {
       return notificationsScene(); // latest KDE Plasma / freedesktop notification
+    },
+  },
+  {
+    id: "kanata",
+    name: "Kanata layer",
+    defaultIntervalMs: 2000,
+    background: "#0b0f17",
+    // The TCP listener runs only while this widget is on screen.
+    onStart() {
+      ensureKanataClient();
+    },
+    onStop() {
+      stopKanataClient();
+    },
+    scene() {
+      return kanataScene(); // active Kanata layer over its TCP port
     },
   },
 ];

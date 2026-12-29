@@ -4,12 +4,14 @@
 // (latest-wins, like the screen stream), so no transient/flash bookkeeping is
 // needed here: a "pulse" is just the Breathing effect; a steady cue is Solid.
 //
-// Effect indices match the renderer's effect catalog (1 = Solid, 2 = Breathing).
-// They are provisional until hardware-verified — the same caveat as the Lighting
-// tab. `gameLightingPatch` never invents fields the GameState didn't carry, so a
+// Effect indices are the firmware's own VIA JSON menu: LIGHT_MODE = 6 (steady
+// pattern) and BREATHE_MODE = 5 (gradient pulse). NOT conventional QMK 1/2.
+// Stock firmware has no static single-colour effect, so "solid" scenes are
+// steady (effect 6) but the firmware may not render their hue.
+// `gameLightingPatch` never invents fields the GameState didn't carry, so a
 // provider that omits (say) health simply won't trigger the low-health rule.
 
-const EFFECT = { solid: 1, breathing: 2 };
+const EFFECT = { solid: 6, breathing: 5 };
 
 // Byte hues (0-255) for the cues. 0 = red, ~25 ≈ orange, ~85 ≈ green, ~150 ≈ blue.
 const HUE = { red: 0, orange: 25, green: 85, blue: 150, teal: 120 };

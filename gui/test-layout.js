@@ -23,16 +23,20 @@ test("buildLayout reports the 8x15 matrix and places every key inside it", () =>
   }
 });
 
-test("matrix positions are unique except known layout-option alternates", () => {
+test("matrix positions are unique", () => {
   const counts = new Map();
   for (const k of buildLayout(def).keys) {
     const id = `${k.row},${k.col}`;
     counts.set(id, (counts.get(id) ?? 0) + 1);
   }
-  // This definition reuses 7,13 twice (an ANSI/ISO alternate cap). Both caps
-  // edit the same matrix cell, which the editor handles. Flag any OTHER dup.
   const dups = [...counts].filter(([, n]) => n > 1).map(([id]) => id);
-  assert.deepEqual(dups, ["7,13"], `unexpected duplicate matrix positions: ${dups}`);
+  assert.deepEqual(dups, [], `unexpected duplicate matrix positions: ${dups}`);
+});
+
+test("top-left key is Esc on matrix 0,0", () => {
+  const esc = buildLayout(def).keys.find((k) => k.x === 0 && k.y === 0);
+  assert.ok(esc, "expected a key at the physical top-left");
+  assert.deepEqual({ row: esc.row, col: esc.col }, { row: 0, col: 0 });
 });
 
 test("parseKle honors widths: x advances by the preceding key width", () => {

@@ -3,6 +3,7 @@
 // `args` so tests can drive it with a stand-in command.
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
+import { kanataRunArgs } from "./kanata.js";
 
 const MAX_LINES = 500;
 
@@ -29,10 +30,10 @@ export class KanataRunner {
     if (this.lines.length > MAX_LINES) this.lines.splice(0, this.lines.length - MAX_LINES);
   }
 
-  start(configPath, { bin = "kanata", args } = {}) {
+  start(configPath, { bin = "kanata", args, port } = {}) {
     if (this.child) throw new Error("Kanata is already running.");
     this.exit = null;
-    const argv = args ?? ["--cfg", configPath];
+    const argv = args ?? kanataRunArgs(configPath, { port });
     this.log(`$ ${bin} ${argv.join(" ")}`);
 
     const child = spawn(bin, argv, { stdio: ["ignore", "pipe", "pipe"] });

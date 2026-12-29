@@ -139,7 +139,8 @@ test("placeMeter: reuses a gap freed by a deleted middle meter", () => {
 
 test("placeMeter: many meters never overlap each other", () => {
   const els = [];
-  for (let i = 0; i < 15; i++) els.push({ type: "meter", x: 30, y: placeMeter(els, { type: "meter", y: 100, h: 12 }), h: 12 });
+  for (let i = 0; i < 15; i++)
+    els.push({ type: "meter", x: 30, y: placeMeter(els, { type: "meter", y: 100, h: 12 }), h: 12 });
   let overlaps = 0;
   for (let i = 0; i < els.length; i++)
     for (let j = i + 1; j < els.length; j++)

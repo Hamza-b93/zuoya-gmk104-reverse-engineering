@@ -8,3 +8,6 @@ extracted/*.bin
 # OS / editor noise
 .vscode/
 .DS_Store
+
+# Build output
+gui/dist/

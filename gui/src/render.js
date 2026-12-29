@@ -77,10 +77,11 @@ export function gameStatsSvg({
 }
 
 // A simple clock widget (host clock; the panel has no RTC).
-export function clockSvg({ time = "", date = "", accent = "#5b9dff" } = {}) {
+export function clockSvg({ time = "", date = "", year = "", accent = "#5b9dff" } = {}) {
   return (
-    text(W / 2, 74, time, { size: 40, weight: 700, fill: "#e6ecf5" }) +
-    (date ? text(W / 2, 104, date, { size: 15, fill: accent }) : "")
+    text(W / 2, 72, time, { size: 40, weight: 700, fill: "#e6ecf5" }) +
+    (date ? text(W / 2, 100, date, { size: 15, fill: accent }) : "") +
+    (year ? text(W / 2, 120, year, { size: 12, fill: "#8aa0bd" }) : "")
   );
 }
 

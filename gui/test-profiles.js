@@ -106,7 +106,7 @@ test("captureProfile snapshots keymap + lighting with correct shape", () => {
 test("applyProfile writes the keymap and lighting back to the device", () => {
   const src = fakeKeeb({
     keymap: sampleKeymap(),
-    light: { brightness: 77, effect: 9, speed: 11, hue: 40, sat: 180 },
+    light: { brightness: 4, effect: 9, speed: 11, hue: 40, sat: 180 },
   });
   const profile = captureProfile(src, { rows: ROWS, cols: COLS }, { name: "p" });
 

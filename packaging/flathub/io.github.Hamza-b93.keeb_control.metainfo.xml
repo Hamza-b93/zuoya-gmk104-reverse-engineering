@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Hamza-b93.keeb_control</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Keeb Control</name>
+  <summary>Configure ZUOYA GMK104 and compatible VIA keyboards over hidraw</summary>
+  <description>
+    <p>
+      Keeb Control configures the ZUOYA GMK104 and other VIA-compatible keyboards from Linux
+      without flashing firmware. It talks to the stock firmware over hidraw, so the 2.4 GHz
+      dongle and the color screen keep working.
+    </p>
+    <ul>
+      <li>Keymap editor with layers, keycode picker search and read-back confirmation</li>
+      <li>Global RGB lighting, profiles, backups and a time-of-day lighting scheduler</li>
+      <li>Image, GIF and live screen widgets: clock, system monitor, now playing, media, notifications, game stats, Kanata layer and custom layouts</li>
+      <li>Game-reactive lighting and automatic profile switching via CS2/Dota 2 GSI and the League client</li>
+      <li>Host-side Kanata config generator, runner and permissions doctor</li>
+      <li>Read-only firmware OTA preflight probe and flashing runbook</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.Hamza-b93.keeb_control.desktop</launchable>
+  <url type="homepage">https://github.com/Hamza-b93/zuoya-gmk104-reverse-engineering</url>
+  <url type="bugtracker">https://github.com/Hamza-b93/zuoya-gmk104-reverse-engineering/issues</url>
+  <url type="vcs-browser">https://github.com/Hamza-b93/zuoya-gmk104-reverse-engineering</url>
+  <developer>
+    <name>Hamza-b93</name>
+  </developer>
+  <provides>
+    <binary>keeb-control</binary>
+  </provides>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>keyboard</keyword>
+    <keyword>VIA</keyword>
+    <keyword>hidraw</keyword>
+    <keyword>remap</keyword>
+    <keyword>GMK104</keyword>
+    <keyword>RGB</keyword>
+  </keywords>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.1.3" date="2026-12-30">
+      <description>
+        <p>Screen widgets (clock with year, sysmon, media, notifications, Kanata layer) with auto-resume, METADATA fix for the LED-off button, real firmware lighting catalog, registry-driven multi-board loading, OTA probe, and custom layout/GIF streaming.</p>
+      </description>
+    </release>
+    <release version="0.1.2" date="2026-11-30">
+      <description>
+        <p>Profile and game-profile support, desktop notifications/Mpris screen widgets, and packaging for AppImage, Snap and Flatpak.</p>
+      </description>
+    </release>
+  </releases>
+</component>

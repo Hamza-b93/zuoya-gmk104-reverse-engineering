@@ -1,0 +1,37 @@
+# Maintainer: Hamza-b93
+pkgname=keeb-control-bin
+_pkgname=keeb-control
+pkgver=0.1.3
+pkgrel=1
+pkgdesc="Configure the ZUOYA GMK104 and compatible VIA keyboards + screen over hidraw"
+arch=('x86_64')
+url="https://github.com/Hamza-b93/zuoya-gmk104-reverse-engineering"
+license=('GPL-3.0-or-later')
+depends=('fuse2' 'gtk3' 'libxss' 'nss' 'alsa-lib')
+optdepends=('kanata: host-side remapping (layers, combos, tap-hold)')
+provides=('keeb-control')
+conflicts=('keeb-control')
+source=(
+  "${_pkgname}-${pkgver}-x86_64.AppImage::${url}/releases/download/v${pkgver}/${_pkgname}-${pkgver}-x86_64.AppImage"
+  "keeb-control.desktop"
+  "keeb-control.png"
+  "92-zuoya-via.rules"
+)
+sha256sums=(
+  '12d2ac00e9672d248953f1bdac9afd699525b6060a7251e6eeda078efeb0d7f3'
+  '3c7b74dddc2b55b2c2d6b83130a179faf97d4b765d40f5a4b1992c0141269f91'
+  '82b978c588568f9ff9e5571a4c97020e2417a1bb3496d9e95b4da3422575552c'
+  'a57dfcec7075bd32cb98a309fa52f9d4471146431ecd9e48b4e5faa587af09a4'
+)
+
+package() {
+  install -Dm755 "${srcdir}/${_pkgname}-${pkgver}-x86_64.AppImage" \
+    "${pkgdir}/opt/${_pkgname}/${_pkgname}.AppImage"
+  ln -s "/opt/${_pkgname}/${_pkgname}.AppImage" "${pkgdir}/usr/bin/${_pkgname}"
+  install -Dm644 "${srcdir}/keeb-control.desktop" \
+    "${pkgdir}/usr/share/applications/keeb-control.desktop"
+  install -Dm644 "${srcdir}/keeb-control.png" \
+    "${pkgdir}/usr/share/icons/hicolor/512x512/apps/keeb-control.png"
+  install -Dm644 "${srcdir}/92-zuoya-via.rules" \
+    "${pkgdir}/usr/lib/udev/rules.d/92-zuoya-via.rules"
+}

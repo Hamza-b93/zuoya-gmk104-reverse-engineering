@@ -30,6 +30,44 @@ export const LIGHT_VALUE = {
   color: 4, // 2 bytes: [hue, sat]
 };
 
+// The firmware's effect menu, verbatim from ZUOYA-GMK104-USB.json
+// (menus → Lighting → Backlight → Effect). These are NOT QMK RGB-Matrix's
+// conventional indices: 1 is WAVE, not Solid! `key` matches the JSON label.
+//
+// Reverse-engineered from the stock Windows tool's DefaultData/default_light.json:
+// mode 6 is `light_mode_static_text` = "Normal" / 常亮 — i.e. STATIC (solid) mode.
+// On hardware (2026-12-30) mode 6 with saturation 0 is steady white, but with
+// sat > 0 it shows a steady multi-colour palette; changing VIA hue/sat does not
+// collapse it to one hue. The stock app also has MultiColor / 7ColorFlags and
+// per-key LightColorInfo buffers (vendor protocol) that VIA's channel-3 color
+// value doesn't expose. So the solid mode exists in firmware, but VIA-only
+// colour control can't select a single colour for it; one of the other modes
+// may animate without it.
+export const LIGHTING_EFFECTS = [
+  { id: 0, key: "OFF_MODE", name: "Off" },
+  { id: 1, key: "WAVE_MODE", name: "Wave" },
+  { id: 2, key: "COLOUR_CLOUD_MODE", name: "Colour cloud" },
+  { id: 3, key: "VORTEX_MODE", name: "Vortex" },
+  { id: 4, key: "MIX_COLOUR_MODE", name: "Mix colour (uniform, cycles)" },
+  { id: 5, key: "BREATHE_MODE", name: "Breathe (gradient)" },
+  { id: 6, key: "LIGHT_MODE", name: "Static (Normal)" },
+  { id: 7, key: "SLOWLY_OFF_MODE", name: "Slowly off" },
+  { id: 8, key: "STONE_MODE", name: "Stone" },
+  { id: 9, key: "LASER_MODE", name: "Laser" },
+  { id: 10, key: "STARRY_MODE", name: "Starry" },
+  { id: 11, key: "FLOWERS_OPEN_MODE", name: "Flowers open" },
+  { id: 12, key: "TRAVERSE_MODE", name: "Traverse" },
+  { id: 13, key: "WAVE_BAR_MODE", name: "Wave bar" },
+  { id: 14, key: "METEOR_MODE", name: "Meteor" },
+  { id: 15, key: "RAIN_MODE", name: "Rain" },
+  { id: 16, key: "SCAN_MODE", name: "Scan" },
+  { id: 17, key: "TRIGGER_COLOUR_MODE", name: "Trigger colour" },
+  { id: 18, key: "CENTER_SPREAD_MODE", name: "Centre spread" },
+];
+
+export const BREATHE_EFFECT = 5; // BREATHE_MODE — gradient pulse
+export const STATIC_EFFECT = 6; // LIGHT_MODE — steady multi-colour pattern
+
 const clampByte = (n) => Math.max(0, Math.min(255, Math.round(Number(n) || 0)));
 export const BRIGHTNESS_MAX = 4;
 const clampBrightness = (n) => Math.max(0, Math.min(BRIGHTNESS_MAX, Math.round(Number(n) || 0)));
