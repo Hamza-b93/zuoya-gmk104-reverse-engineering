@@ -55,6 +55,7 @@
   "build": {
     "appId": "io.github.Hamza-b93.keeb_control",
     "productName": "Keeb Control",
+    "npmRebuild": false,
     "artifactName": "keeb-control-${version}-${arch}.${ext}",
     "files": [
       "main.js",

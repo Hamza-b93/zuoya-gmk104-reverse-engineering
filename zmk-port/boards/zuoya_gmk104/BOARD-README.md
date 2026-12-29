@@ -19,7 +19,7 @@ yet** — it is the scaffold described in [`../../docs/05-zmk-porting-plan.md`](
 | **Row GPIOs 6–7** | ✅ **Confirmed** | `row6 = PE3`, `row7 = PD7` — from firmware disassembly ([../../docs/07](../../docs/07-firmware-gpio-re.md)). |
 | RGB `chain-length` | ✅ **104** | Owner's physical LED count (105 switch positions − encoder push, which has no LED). |
 | Battery ADC | 🟡 **Likely** | `PD1` ch `0x0A` from rainy75. |
-| Keymap legends | 🟡 **Draft** | Alphas/numbers/numpad solid; encoder + bottom-right + the `RC(7,13)` duplicate need checking. |
+| Keymap legends | 🟡 **Draft** | Alphas/numbers/numpad solid; encoder + bottom-right legends and the ESC/tall-key cells (`RC(0,0)`/`RC(7,13)`) need checking. |
 | SoC / flash / USB / BLE | ✅ **Platform** | Reused from rainy75 (B91). |
 
 ## Known issues to resolve on hardware
@@ -27,9 +27,9 @@ yet** — it is the scaffold described in [`../../docs/05-zmk-porting-plan.md`](
 1. ~~Rows 6–7 GPIOs~~ — **resolved** by firmware disassembly: `row6 = PE3`, `row7 = PD7`
    (see [../../docs/07-firmware-gpio-re.md](../../docs/07-firmware-gpio-re.md)). Worth a final
    live sanity check, but no longer a guess.
-2. **`RC(7,13)` is duplicated** in the VIA JSON — both `ESC` and the tall numpad key map to
-   it. Electrically impossible to share; one is wrong. Probe to find the tall key's real
-   cell. The skeleton assigns `ESC` to the top key and `KP_ENTER` to the tall one.
+2. ~~`RC(7,13)` was duplicated in the VIA JSON~~ — **fixed**: `ESC` now maps to `RC(0,0)` and the
+   tall numpad key to `RC(7,13)`, and the generated board files were regenerated to match.
+   Confirm both keys on hardware.
 3. **RGB LED count/order** — set `chain-length` to the true count and build the per-key
    position→index map (rainy75's `rainy75_rgb.py` approach).
 4. **Encoder** `RC(5,4)/(5,6)/(5,7)` and bottom-right `RC(5,10)/(5,11)/(5,12)` legends are

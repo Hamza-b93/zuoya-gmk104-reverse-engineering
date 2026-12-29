@@ -136,7 +136,7 @@ Then check:
 
 - Basic typing works; confirm the matrix matches the expected 8×15 layout.
 - Use the diagnostic build / `rainy75_rgb.py`-style probing to confirm rows 6–7 GPIOs,
-  the duplicated `RC(7,13)` cell, and RGB count/order.
+  the ESC/tall-key cells (`RC(0,0)`/`RC(7,13)`), and RGB count/order.
 - Iterate the board dts / RGB map, rebuild, and update with mcumgr DFU:
 
 ```bash

@@ -11,10 +11,11 @@ npm install
 npm start          # Electron app
 ```
 
-Native dependencies (`node-hid`, `sharp`) need build headers on Linux: `libusb-1.0-0-dev`,
-`libudev-dev`, `pkg-config`, `build-essential`. If the checkout path contains spaces (e.g.
-`ZUOYA GMK104`), `npm run dist` fails locally because node-gyp rejects spaces — build packages
-from a space-free copy or rely on CI.
+Native dependencies (`node-hid`, `sharp`) ship N-API prebuilds, and `build.npmRebuild` is `false`
+in `gui/package.json`, so `npm run dist` works even if the checkout path contains spaces (e.g.
+`ZUOYA GMK104`). Compiler headers (`libusb-1.0-0-dev`, `libudev-dev`, `pkg-config`,
+`build-essential`) are only needed if you force a from-source node-gyp rebuild — do that from a
+space-free path because node-gyp rejects spaces.
 
 Hardware access on Linux: install `linux/92-zuoya-via.rules` (or use the app's permission
 diagnostics) and make sure `/dev/hidraw*` for the keyboard is readable/writable by your user.

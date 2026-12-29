@@ -31,7 +31,8 @@ hardware feature stays intact. This is the host-side "compatibility layer."
    no-flash path to layers/combos/tap-hold the stock firmware can't do.
 2. **Screen upload** — drag-drop an image/GIF, preview at **240×135**, push it using the
    protocol in [08-screen-protocol.md](08-screen-protocol.md) (`0xFF1C`, interface 3). The device write
-   path and orientation are verified; image decoding is still to do.
+   path and orientation are verified; image decoding (PNG/JPG/WebP/GIF via `src/image.js`, plus
+   animated GIF streaming via `src/gif.js`/`src/gif-player.js`) is implemented.
 3. **RGB / lighting** — global effect, brightness, speed, and color over VIA channel 3 (read path
    verified). Per-key/ARGB is **not** exposed: a probe of channels 0–7 found no per-key channel.
 4. **Quality-of-life** — auto-detect the device, wired/2.4G mode indicator, save/load profiles,

@@ -50,8 +50,8 @@ push (no LED) = **104**. `chain-length = 104`.
 
 ## Still open
 
-- **Duplicated cell `RC(7,13)`** (ESC vs the tall numpad key) — a VIA-JSON artifact; resolve
-  by probing which physical key reads that cell.
+- **ESC / tall-numpad cells** — the VIA JSON now maps ESC to `RC(0,0)` and the tall numpad key
+  to `RC(7,13)` (previously both used `RC(7,13)`); confirm both on hardware.
 
 ## Reproduce
 

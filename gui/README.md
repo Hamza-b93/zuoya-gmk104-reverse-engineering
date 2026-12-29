@@ -15,8 +15,8 @@ how this fits the bigger plan.
 The hardware/device layer is **done and verified on real hardware**. The Electron shell now boots
 and surfaces three capabilities (detect device, read keymap, upload image) over a secure IPC bridge.
 Run it with `npm start`. Device layer, keymap editor and screen upload are all working and
-hardware-verified; `v0.1.1` is packaged (AppImage/Snap/Flatpak) as a draft release. Next: make the
-app registry-driven so it supports boards beyond the GMK104 (see "Next" at the bottom).
+hardware-verified; `v0.1.1` is packaged (AppImage/Snap/Flatpak) as a draft release. The app is now
+registry-driven and supports boards beyond the GMK104 (see "Next" at the bottom).
 
 | Piece                                                                           | State                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -187,7 +187,7 @@ node upload-image.js photo.jpg --fit contain --bg '#101010'
 ```
 
 Any format sharp reads (PNG/JPG/WebP/GIF/…) is decoded, resized to 240×135 and uploaded.
-`--fit contain` (default) fits the whole image and letterboxes with `--bg`; `--fit cover` fills the frame and crops. Contain was verified on hardware, showing the full frame centred with black side bars. GIFs upload their first frame (animation is not wired up yet). Close the
+`--fit contain` (default) fits the whole image and letterboxes with `--bg`; `--fit cover` fills the frame and crops. Contain was verified on hardware, showing the full frame centred with black side bars. Animated GIFs stream frame-by-frame via the GIF player (`src/gif-player.js`, **Play GIF** in the screen tab); `upload-image.js` uploads the first frame. Close the
 Windows tool / Wine first — it holds the hidraw handle.
 
 ## Live content on the screen
@@ -267,10 +267,10 @@ npm run dist:all    # AppImage + Snap + Flatpak (needs snapcraft + flatpak-build
   steps are in `../packaging/snap/README.md` and the release workflow has a manual `snap-store`
   upload job gated on the `SNAPCRAFT_STORE_CREDENTIALS` secret. Build artifacts are already
   produced — see the roadmap's distribution notes.
-- **Gotcha:** node-gyp cannot rebuild native modules (node-hid) when the project path contains a
-  space. This repo's folder is `ZUOYA GMK104` (has a space), so `npm run dist` fails _locally_.
-  CI checks out to a space-free path, so it's unaffected; to build locally, copy `gui/` (plus the
-  VIA JSON) to a path with no spaces first.
+- **Path with spaces:** `node-hid` and `sharp` are N-API prebuilds and `build.npmRebuild` is
+  `false` in `package.json`, so `npm run dist` works even when the checkout path contains spaces
+  (e.g. `ZUOYA GMK104`). A from-source node-gyp rebuild would still reject spaces — use a
+  space-free copy only if you need to compile natives yourself.
 
 ## Support another keyboard
 
@@ -317,8 +317,8 @@ VIA keyboards (usage page `0xFF60`) can often be driven with no code change. To 
 4. Swap the hand-rolled `renderer/style.css` for a real Tailwind build step (declared stack).
 5. Make udev access work without manual permission changes. `npm run permissions` diagnoses it and prints the fix; the `uaccess` ACL itself still needs investigating.
 6. RGB control via VIA channel 3 only (brightness, effect, speed, global color). A probe of channels 0–7 and value IDs 1–5 found no per-key channel, so per-key/ARGB editing is out of scope.
-7. GIF animation upload (first frame works today) — needs an animated capture to RE the `0x06`
-   metadata for multi-frame playback. Custom-layout delta updates also need protocol work.
+7. Custom-layout partial-region delta updates need protocol work (GIF animation streaming is done
+   via `src/gif-player.js`).
 8. Store listings (AUR / Flathub / Snap Store) — files/CI hooks are prepared; publishing needs the
    owner's accounts and a Flathub PR.
 

@@ -12,9 +12,8 @@
  * each one live in ZMK Studio once flashed and fix as needed. Known unknowns:
  *   - encoder keys RC(5,4)/(5,6)/(5,7): guessed as volume up/down/mute
  *   - bottom-right RC(5,10)/(5,11)/(5,12): guessed as Fn / Menu / RCTRL
- *   - RC(7,13) is REUSED by two physical keys in the VIA JSON (ESC and the tall
- *     numpad key): on real hardware they can't share a cell, so one is wrong —
- *     resolve by probing. Here ESC is given to the top key, KP_ENTER to the tall one.
+ *   - ESC is RC(0,0) and the tall numpad key is RC(7,13) per the current VIA JSON;
+ *     confirm both cells on hardware.
  */
 
 / {

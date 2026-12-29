@@ -185,7 +185,8 @@ Studio — **no 2.4G, no screen** (the screen can be added later).
 
 1. **Confirm the 2 extra row GPIOs** (rows 6–7) and the **RGB LED count** — probe on
    hardware (rainy75's `boot_diag`/`rainy75_rgb.py` method) or RE the GMK104 stock firmware.
-2. **Resolve the duplicated `RC(7,13)` cell** (ESC vs the tall numpad key).
+2. **Confirm the ESC / tall-numpad cells** — the VIA JSON now maps ESC to `RC(0,0)` and the tall
+   key to `RC(7,13)` (no longer duplicated); check both on hardware.
 3. **Stand up the build** inside a rainy75-zmk fork (Zephyr SDK 0.17.0), build the combined
    image + bridge, then flash via the stock OTA and iterate in ZMK Studio.
 4. **Have SWS recovery ready** (Telink EVK) before the first write.

@@ -135,9 +135,9 @@ tshark -r screen.pcapng -Y 'usb.endpoint_address.direction==0 && usb.data_len>0'
 
 ## Linux uploader — status
 
-Implemented in `gui/` (Node, no Wine): `src/screen.js` builds the reports and `src/screen-device.js`
-writes them to the `0xFF1C` node. Image decoding (PNG/GIF to RGB888) is not implemented yet. The
-steps below describe the flow the codec follows:
+Implemented in `gui/` (Node, no Wine): `src/screen.js` builds the reports, `src/screen-device.js`
+writes them to the `0xFF1C` node, and `src/image.js` decodes images (PNG/JPG/WebP/… and animated
+GIFs via `src/gif.js`) to 240×135 RGB888. The steps below describe the flow the codec follows:
 
 1. **Find the node** — scan `/sys/class/hidraw/*/device/report_descriptor` for usage page `06 1C FF`
    and VID `320F`; open that `/dev/hidrawX` (`--device` to override). Needs rw access (see [gui/README.md](../gui/README.md)).

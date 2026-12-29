@@ -27,7 +27,7 @@ grouped = [list(g) for _, g in itertools.groupby(order, key=lambda k: round(k[3]
 
 # Best-guess legends keyed by matrix (r,c). DRAFT — verify every one in ZMK Studio.
 L = {
- (7,13):"&kp ESC",(0,1):"&kp F1",(0,2):"&kp F2",(0,3):"&kp F3",(0,4):"&kp F4",
+ (0,0):"&kp ESC",(0,1):"&kp F1",(0,2):"&kp F2",(0,3):"&kp F3",(0,4):"&kp F4",
  (0,5):"&kp F5",(0,6):"&kp F6",(0,7):"&kp F7",(0,8):"&kp F8",(0,9):"&kp F9",
  (0,10):"&kp F10",(0,11):"&kp F11",(0,12):"&kp F12",
  (0,13):"&kp PSCRN",(7,0):"&kp SLCK",(7,1):"&kp PAUSE_BREAK",
@@ -51,24 +51,18 @@ L = {
  (5,0):"&kp LCTRL",(5,1):"&kp LGUI",(5,2):"&kp LALT",(5,5):"&kp SPACE",(5,9):"&kp RALT",
  (5,10):"&mo 1",(5,11):"&kp K_APP",(5,12):"&kp RCTRL",(5,13):"&kp LEFT",
  (7,10):"&kp DOWN",(7,11):"&kp RIGHT",(6,13):"&kp KP_N0",(7,12):"&kp KP_DOT",
+ (7,13):"&kp KP_ENTER",   # tall numpad key; ESC is RC(0,0) in the current VIA JSON
 }
-# second physical key on the duplicated cell 7,13 (tall key by numpad) — JSON reuses 7,13
-DUP_7_13 = "&kp KP_ENTER"   # ANOMALY: VIA JSON maps both ESC and this to RC(7,13) — verify
 
-def binding_for(r, c, seen):
-    if (r, c) == (7, 13):
-        if (7, 13) in seen:
-            return DUP_7_13
-        seen.add((7, 13)); return L[(7, 13)]
+def binding_for(r, c):
     return L.get((r, c), "&trans")
 
 # ---- matrix transform map + keymap bindings, same visual-row grouping ----
 tmap_lines, kb_lines = [], []
-seen = set()  # global across all rows, so the duplicated RC(7,13) is handled once
 for g in grouped:
     g = sorted(g, key=lambda k: k[2])
     tmap_lines.append("\t\t\t" + " ".join(f"RC({r},{c})" for r,c,*_ in g))
-    kb_lines.append("\t\t\t\t" + " ".join(binding_for(r,c,seen) for r,c,*_ in g))
+    kb_lines.append("\t\t\t\t" + " ".join(binding_for(r,c) for r,c,*_ in g))
 
 # ---- physical layout keys ----
 pl_lines = []
@@ -92,8 +86,8 @@ DTS = f'''/dts-v1/;
  *   VERIFIED  : matrix transform + physical layout (from the VIA definition),
  *               column GPIOs (Evision platform constant), all 8 ROW GPIOs
  *               (confirmed in the stock firmware disassembly), SoC/flash/USB/BLE.
- *   TODO/PROBE: the duplicated matrix cell RC(7,13) (see keymap). See BOARD-README.md.
- *               (RGB chain-length = 104, the owner's physical LED count.)
+ *   TODO/PROBE: confirm the ESC (RC(0,0)) / tall-numpad (RC(7,13)) cell assignment
+ *               on hardware. (RGB chain-length = 104, the owner's physical LED count.)
  */
 
 #include <freq.h>
@@ -255,9 +249,8 @@ KEYMAP = f'''#include <behaviors.dtsi>
  * each one live in ZMK Studio once flashed and fix as needed. Known unknowns:
  *   - encoder keys RC(5,4)/(5,6)/(5,7): guessed as volume up/down/mute
  *   - bottom-right RC(5,10)/(5,11)/(5,12): guessed as Fn / Menu / RCTRL
- *   - RC(7,13) is REUSED by two physical keys in the VIA JSON (ESC and the tall
- *     numpad key): on real hardware they can't share a cell, so one is wrong —
- *     resolve by probing. Here ESC is given to the top key, KP_ENTER to the tall one.
+ *   - ESC is RC(0,0) and the tall numpad key is RC(7,13) per the current VIA JSON;
+ *     confirm both cells on hardware.
  */
 
 / {{

@@ -198,7 +198,7 @@ of the risk):
 
 - [ ] Stand up the rainy75-zmk build workspace; build the `zuoya_gmk104` image.
 - [ ] First **diagnostic flash** via stock OTA; confirm the "likely" column GPIOs,
-      resolve the duplicated `RC(7,13)` cell, verify the RGB position→index map.
+      confirm the ESC/tall-key cells (`RC(0,0)`/`RC(7,13)`), verify the RGB position→index map.
 - [ ] Iterate matrix + RGB in ZMK Studio until all keys/LEDs are correct.
 - [ ] **Brick insurance:** have a Telink Burning EVK (SWS/PA7 recovery) ready
       before the first write — the only confirmed B91 programmer.
