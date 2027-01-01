@@ -3,7 +3,7 @@
 // Run: node --test test-device.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { summarizeConnection } from "./src/device.js";
+import { summarizeConnection, configurationAccess } from "./src/device.js";
 
 const iface = (productId, usagePage, path) => ({ productId, usagePage, path });
 
@@ -37,4 +37,33 @@ test("summarizeConnection key changes when the set of interfaces changes", () =>
   assert.equal(a.key, same.key);
   assert.notEqual(a.key, moved.key);
   assert.notEqual(a.key, summarizeConnection([]).key);
+});
+
+test("configurationAccess allows wired and locks a wireless-only 2.4G connection", () => {
+  const wired = configurationAccess(summarizeConnection([iface("0x5055", "0xff60", "/a")]));
+  assert.equal(wired.wired, true);
+  assert.equal(wired.configLocked, false);
+  assert.equal(wired.configLockReason, null);
+
+  const wireless = configurationAccess(summarizeConnection([iface("0x5088", "0xff60", "/b")]));
+  assert.equal(wireless.wired, false);
+  assert.equal(wireless.configLocked, true);
+  assert.match(wireless.configLockReason, /Wired USB required/);
+  assert.match(wireless.configLockReason, /2\.4G/);
+});
+
+test("configurationAccess stays unlocked for disconnected, combined, or unknown modes", () => {
+  const disconnected = configurationAccess(summarizeConnection([]));
+  assert.equal(disconnected.configLocked, false);
+  assert.equal(disconnected.configLockReason, null);
+
+  const both = configurationAccess(
+    summarizeConnection([iface("0x5055", "0xff60", "/a"), iface("0x5088", "0xff60", "/b")])
+  );
+  assert.equal(both.wired, true);
+  assert.equal(both.configLocked, false);
+
+  const unknown = configurationAccess({ connected: true, mode: null });
+  assert.equal(unknown.wired, false);
+  assert.equal(unknown.configLocked, false);
 });

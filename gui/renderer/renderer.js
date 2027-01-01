@@ -84,15 +84,54 @@ $("btn-detect").addEventListener("click", () => withBusy($("btn-detect"), detect
 
 // Poll the connection so plugging/unplugging updates the header badge and the
 // device list without clicking Detect. Polls are cheap (HID enumeration only).
-const connection = { key: null };
+const connection = { key: null, locked: false, reason: "" };
+
+function applyConfigLock() {
+  const locked = connection.locked;
+  const reason = connection.reason || "";
+  const banner = $("wired-lock-banner");
+  banner.classList.toggle("hidden", !locked);
+  banner.textContent = locked ? reason : "";
+
+  document.querySelectorAll(".tab[data-wired]").forEach((tab) => {
+    tab.classList.toggle("locked", locked);
+    tab.title = locked ? reason : "";
+    tab.setAttribute("aria-disabled", locked ? "true" : "false");
+  });
+
+  document.querySelectorAll("[data-wired-view], [data-wired-section]").forEach((el) => {
+    el.classList.toggle("wired-locked", locked);
+    el.inert = locked;
+    let note = el.querySelector(":scope > .wired-lock-note");
+    if (!note) {
+      note = document.createElement("div");
+      note.className = "wired-lock-note";
+      el.prepend(note);
+    }
+    note.hidden = !locked;
+    note.textContent = locked ? reason : "";
+  });
+
+  if (locked && macroRec.on) stopRecording();
+}
+
+function wiredLockedNotice(statusId) {
+  if (!connection.locked) return false;
+  setStatus($(statusId), connection.reason, "err");
+  return true;
+}
 
 function renderConnection(st) {
   const badge = $("conn-badge");
   badge.textContent = st.connected ? `● ${st.mode ?? "connected"}` : "○ not connected";
   badge.className = "conn-badge" + (st.connected ? " ok" : "");
   badge.title = st.connected
-    ? `VIA ${st.via ? "✓" : "✗"} · screen ${st.screen ? "✓" : "✗"} · OTA ${st.ota ? "✓" : "✗"}`
+    ? `VIA ${st.via ? "✓" : "✗"} · screen ${st.screen ? "✓" : "✗"} · OTA ${st.ota ? "✓" : "✗"}` +
+      (st.configLocked ? " · configuration locked (wired USB required)" : "")
     : "Plug in the keyboard (wired or 2.4G dongle)";
+  connection.locked = !!st.configLocked;
+  connection.reason = st.configLockReason ?? "";
+  applyConfigLock();
 }
 
 async function pollConnection() {
@@ -443,6 +482,7 @@ const VIZ_GROUPS = [
   "System & Web",
   "Edit actions",
   "Layers",
+  "Macros",
 ];
 function buildVizLegend(palette) {
   const present = new Set(palette.map((g) => g.group));
@@ -638,7 +678,17 @@ $("btn-keymap-read").addEventListener("click", () =>
 
 // ---------- Macros ----------
 const MAX_DELAY = 64769; // matches src/macros.js MAX_DELAY_MS
-const macroState = { loaded: false, count: 0, size: 0, slots: [], active: 0, keyOptions: "" };
+const macroState = {
+  loaded: false,
+  count: 0,
+  size: 0,
+  slots: [],
+  active: 0,
+  keyOptions: "",
+  bindings: [],
+  ignoredBindings: [],
+  keymapError: null,
+};
 
 // Build grouped <option>s for the key dropdowns from the keymap palette, keeping
 // only basic 8-bit keycodes (macros can't carry 16-bit layer/custom codes).
@@ -696,6 +746,98 @@ function updateBudget() {
   $("macro-budget").textContent = `${used} / ${macroState.size} bytes`;
   $("macro-budget").classList.toggle("err", over);
   $("btn-macro-write").disabled = over;
+  renderMacroOverview();
+}
+
+// Mirrors describeMacroStep/describeMacro in src/macros.js for the live editor.
+function describeMacroStep(step) {
+  if (step.type === "text") return `types ${JSON.stringify(String(step.value))}`;
+  if (step.type === "tap") return `tap ${state.labelFor(step.code)}`;
+  if (step.type === "down") return `hold ${state.labelFor(step.code)}`;
+  if (step.type === "up") return `release ${state.labelFor(step.code)}`;
+  if (step.type === "delay") return `wait ${step.ms} ms`;
+  return `unknown step (${step.type})`;
+}
+
+function describeMacroSteps(steps) {
+  if (!Array.isArray(steps) || steps.length === 0) return "";
+  return steps.map(describeMacroStep).join(" → ");
+}
+
+function bindingLocation(b) {
+  return `L${b.layer} · key ${b.row},${b.col}`;
+}
+
+function renderMacroOverview() {
+  const wrap = $("macro-overview");
+  if (!macroState.count) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  wrap.classList.remove("hidden");
+  const inUse = macroState.slots.filter((s) => s && s.length > 0).length;
+  const boundSlots = macroState.bindings.filter((b) => b && b.length > 0).length;
+  $("macro-overview-title").textContent =
+    `${inUse} of ${macroState.count} macro slot(s) in use · ` +
+    `${boundSlots} slot(s) bound to keys`;
+
+  const ul = $("macro-overview-list");
+  ul.innerHTML = "";
+  for (let i = 0; i < macroState.count; i++) {
+    const steps = macroState.slots[i] ?? [];
+    const used = steps.length > 0;
+    const triggers = macroState.bindings[i] ?? [];
+    const li = document.createElement("li");
+    li.className =
+      "macro-overview-row" +
+      (used ? " in-use" : " empty") +
+      (i === macroState.active ? " active" : "");
+
+    const slot = document.createElement("span");
+    slot.className = "macro-overview-slot";
+    slot.textContent = `M${i}`;
+
+    const stateEl = document.createElement("span");
+    stateEl.className = "macro-overview-state";
+    stateEl.textContent = used ? "in use" : "empty";
+
+    const desc = document.createElement("span");
+    desc.className = "macro-overview-desc";
+    desc.textContent = used ? describeMacroSteps(steps) : "—";
+
+    const bind = document.createElement("span");
+    bind.className =
+      "macro-overview-bind" +
+      (triggers.length ? (used ? " has-bind" : " has-bind warn") : used ? " no-bind" : "");
+    bind.textContent = triggers.length
+      ? `Bound: ${triggers.map(bindingLocation).join(", ")}`
+      : used
+        ? "Not bound to any key"
+        : "";
+
+    li.append(slot, stateEl, desc, bind);
+    li.addEventListener("click", () => {
+      macroState.active = i;
+      renderSlots();
+      renderSteps();
+    });
+    ul.appendChild(li);
+  }
+
+  const note = $("macro-overview-note");
+  const ignored = macroState.ignoredBindings ?? [];
+  if (macroState.keymapError) {
+    note.className = "muted macro-overview-note warn";
+    note.textContent = `Key bindings unavailable: ${macroState.keymapError}`;
+  } else if (ignored.length) {
+    note.className = "muted macro-overview-note warn";
+    note.textContent =
+      `Macro keycode bound to a slot this keyboard doesn't expose: ` +
+      ignored.map((b) => `M${b.slot} on ${bindingLocation(b)}`).join(", ");
+  } else {
+    note.className = "muted macro-overview-note";
+    note.textContent = "";
+  }
 }
 
 function stepRow(step, idx) {
@@ -733,6 +875,7 @@ function stepRow(step, idx) {
     control.value = String(step.code);
     control.addEventListener("change", () => {
       step.code = Number(control.value);
+      renderMacroOverview();
     });
   }
   control.classList.add("macro-value");
@@ -886,12 +1029,17 @@ $("btn-macro-read").addEventListener("click", () =>
     macroState.count = res.data.count;
     macroState.size = res.data.size;
     macroState.slots = res.data.macros;
+    macroState.bindings = res.data.bindings ?? [];
+    macroState.ignoredBindings = res.data.ignoredBindings ?? [];
+    macroState.keymapError = res.data.keymapError ?? null;
     if (macroState.active >= macroState.count) macroState.active = 0;
     renderSlots();
     renderSteps();
+    const inUse = res.data.macros.filter((m) => m.length > 0).length;
     setStatus(
       $("macro-status"),
-      `Read ${res.data.count} macro slot(s). ${res.data.used}/${res.data.size} bytes used.`,
+      `Read ${res.data.count} macro slot(s) — ${inUse} in use. ` +
+        `${res.data.used}/${res.data.size} bytes used.`,
       "ok"
     );
   })
@@ -1729,7 +1877,8 @@ async function ensureProfiles() {
   await refreshProfiles();
 }
 
-$("btn-profile-save").addEventListener("click", () =>
+$("btn-profile-save").addEventListener("click", () => {
+  if (wiredLockedNotice("profile-status")) return;
   withBusy($("btn-profile-save"), async () => {
     const name = $("profile-name").value.trim();
     if (!name) return setStatus($("profile-status"), "Give the profile a name first.", "err");
@@ -1739,8 +1888,8 @@ $("btn-profile-save").addEventListener("click", () =>
     $("profile-name").value = "";
     renderProfiles(res.data.profiles);
     setStatus($("profile-status"), `Saved “${name}”.`, "ok");
-  })
-);
+  });
+});
 
 $("btn-backup-export").addEventListener("click", () =>
   withBusy($("btn-backup-export"), async () => {
@@ -1774,6 +1923,7 @@ $("btn-backup-restore").addEventListener("click", () =>
 );
 
 async function applyProfile(btn, p) {
+  if (wiredLockedNotice("profile-status")) return;
   await withBusy(btn, async () => {
     setStatus($("profile-status"), `Writing “${p.name}” to the keyboard…`);
     const res = await window.zuoya.profilesApply(p.file);
@@ -1935,7 +2085,8 @@ function stopApPoll() {
   autoProfile.poll = null;
 }
 
-$("btn-ap-start").addEventListener("click", () =>
+$("btn-ap-start").addEventListener("click", () => {
+  if (wiredLockedNotice("ap-status")) return;
   withBusy($("btn-ap-start"), async () => {
     await saveApMapping();
     const res = await window.zuoya.autoProfileStart(5000);
@@ -1944,8 +2095,8 @@ $("btn-ap-start").addEventListener("click", () =>
     apRunningUI(true);
     startApPoll();
     setStatus($("ap-status"), "Watching for games. Switching profiles automatically.", "ok");
-  })
-);
+  });
+});
 
 $("btn-ap-stop").addEventListener("click", () =>
   withBusy($("btn-ap-stop"), async () => {

@@ -300,6 +300,75 @@ button:disabled {
 }
 
 /* ---------- macros ---------- */
+.macro-overview-wrap {
+  margin-top: 14px;
+}
+.macro-overview-head {
+  font-size: 12.5px;
+  margin-bottom: 8px;
+}
+.macro-overview {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.macro-overview-row {
+  display: grid;
+  grid-template-columns: 44px 64px minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+.macro-overview-row:hover {
+  border-color: var(--accent);
+}
+.macro-overview-row.active {
+  border-color: var(--accent);
+}
+.macro-overview-row.empty {
+  opacity: 0.7;
+}
+.macro-overview-slot {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  color: var(--accent);
+}
+.macro-overview-state {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ok);
+}
+.macro-overview-row.empty .macro-overview-state {
+  color: var(--muted);
+}
+.macro-overview-desc {
+  overflow-wrap: anywhere;
+}
+.macro-overview-bind {
+  color: var(--muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.macro-overview-row.empty .macro-overview-bind.has-bind,
+.macro-overview-row:not(.empty) .macro-overview-bind.no-bind {
+  color: #f0a63c;
+}
+.macro-overview-note {
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.macro-overview-note.warn {
+  color: #f0a63c;
+}
 .macro-editor {
   margin-top: 14px;
 }
@@ -832,6 +901,10 @@ button:disabled {
 .viz-chip[data-group="Layers"] {
   background: #4a2d6b;
 }
+.keyboard.viz .cap[data-group="Macros"],
+.viz-chip[data-group="Macros"] {
+  background: #6b2d2d;
+}
 .keyboard.viz .cap.viz-none {
   opacity: 0.35;
 }
@@ -992,6 +1065,38 @@ button.danger:hover {
 .tab.active {
   color: var(--text);
   border-bottom-color: var(--accent);
+}
+.tab.locked {
+  opacity: 0.45;
+}
+.tab.locked::after {
+  content: " · wired";
+  font-weight: 500;
+  font-size: 11px;
+}
+.tab.locked:hover {
+  color: var(--muted);
+}
+.wired-lock-banner {
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(240, 166, 60, 0.45);
+  background: rgba(240, 166, 60, 0.1);
+  color: #f0c36a;
+  font-size: 13px;
+}
+.wired-lock-note {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(240, 166, 60, 0.45);
+  background: rgba(240, 166, 60, 0.1);
+  color: #f0c36a;
+  font-size: 12.5px;
+}
+.view.wired-locked > section.card,
+section.card.wired-locked > *:not(.wired-lock-note) {
+  opacity: 0.5;
 }
 .view {
   display: none;

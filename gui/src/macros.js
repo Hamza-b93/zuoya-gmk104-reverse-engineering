@@ -13,6 +13,8 @@
 // Keycodes here are basic 8-bit HID codes (KC_A = 0x04). The delay bytes are
 // each stored as (component + 1) so a delay never contains a 0x00 terminator:
 // ms = (lo - 1) + (hi - 1) * 255.
+import { keycodeName } from "./keycodes.js";
+
 export const SS_QMK_PREFIX = 0x01;
 export const SS = { TAP: 0x01, DOWN: 0x02, UP: 0x03, DELAY: 0x04 };
 export const MACRO_TERMINATOR = 0x00;
@@ -133,4 +135,59 @@ export function encodeMacros(macros) {
 // Byte cost of a macro set (what has to fit in the device's macro buffer).
 export function macrosByteLength(macros) {
   return macros.reduce((n, steps) => n + encodeMacro(steps).length + 1, 0);
+}
+
+// VIA/QMK macro keycodes: QK_MACRO_0..QK_MACRO_31 = 0x7700..0x771F.
+export const MACRO_KEYCODE_BASE = 0x7700;
+export const MACRO_KEYCODE_COUNT = 32;
+
+export function macroKeycode(slot) {
+  return MACRO_KEYCODE_BASE + slot;
+}
+
+// Macro slot index for a 16-bit keymap keycode, or null if it isn't a macro.
+export function macroSlotFromKeycode(code) {
+  if (!Number.isInteger(code)) return null;
+  const slot = code - MACRO_KEYCODE_BASE;
+  return slot >= 0 && slot < MACRO_KEYCODE_COUNT ? slot : null;
+}
+
+// Human-readable description of one macro step, e.g. `tap LCtrl`, `wait 100 ms`.
+export function describeMacroStep(step) {
+  if (!step) return "";
+  if (step.type === "text") return `types ${JSON.stringify(String(step.value))}`;
+  if (step.type === "tap") return `tap ${keycodeName(step.code)}`;
+  if (step.type === "down") return `hold ${keycodeName(step.code)}`;
+  if (step.type === "up") return `release ${keycodeName(step.code)}`;
+  if (step.type === "delay") return `wait ${step.ms} ms`;
+  return `unknown step (${step.type})`;
+}
+
+// Full one-line description of a macro's steps, or "" when the slot is empty.
+export function describeMacro(steps) {
+  if (!Array.isArray(steps) || steps.length === 0) return "";
+  return steps.map(describeMacroStep).join(" → ");
+}
+
+// Find keys bound to macro keycodes across all layers. Returns the bindings
+// grouped per macro slot (length `count`) plus any bindings to slots the
+// keyboard doesn't expose.
+export function findMacroBindings(keycodes, { rows, cols, layerCount = 1, count = 0 } = {}) {
+  const bindings = Array.from({ length: count }, () => []);
+  const ignored = [];
+  if (!Array.isArray(keycodes) || !rows || !cols) return { bindings, ignored };
+  const layerSize = rows * cols;
+  for (let layer = 0; layer < layerCount; layer++) {
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        const code = keycodes[layer * layerSize + row * cols + col];
+        const slot = macroSlotFromKeycode(code);
+        if (slot == null) continue;
+        const hit = { layer, row, col, slot };
+        if (slot < count) bindings[slot].push(hit);
+        else ignored.push(hit);
+      }
+    }
+  }
+  return { bindings, ignored };
 }

@@ -108,6 +108,8 @@ Seven tabs:
 - **Macros** — VIA dynamic macros. **Read from keyboard** loads the macro slots; build each one as a
   sequence of steps (type literal **Text**, **Tap** / **Hold** / **Release** a key, or wait a
   **Delay** in ms), watch the byte budget, then **Write to keyboard**. **Reset all** clears them.
+  An overview shows how many slots are in use, what each macro does, and which keys/layers are
+  bound to it (via the VIA macro keycodes M0–M31, also assignable in the keymap picker).
   (If the stock firmware doesn't implement the macro commands, the tab says so.)
 - **Kanata** — generate a [Kanata](https://github.com/jtroo/kanata) `.kbd` config from your physical
   layout + current keymap (an aligned `defsrc`/`deflayer base` plus scaffolding for layers, combos

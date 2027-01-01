@@ -8,6 +8,11 @@ import {
   decodeMacros,
   encodeMacros,
   macrosByteLength,
+  describeMacro,
+  describeMacroStep,
+  findMacroBindings,
+  macroKeycode,
+  macroSlotFromKeycode,
   SS_QMK_PREFIX,
   SS,
   MAX_DELAY_MS,
@@ -95,4 +100,66 @@ test("an unknown prefix tag is skipped rather than corrupting the rest", () => {
   assert.deepEqual(decodeMacro(Buffer.from([SS_QMK_PREFIX, 0x09, 0x41])), [
     { type: "text", value: "\tA" },
   ]);
+});
+
+test("macro keycodes map to slots 0..31 and back", () => {
+  assert.equal(macroKeycode(0), 0x7700);
+  assert.equal(macroKeycode(15), 0x770f);
+  assert.equal(macroKeycode(31), 0x771f);
+  assert.equal(macroSlotFromKeycode(0x7700), 0);
+  assert.equal(macroSlotFromKeycode(0x771f), 31);
+  assert.equal(macroSlotFromKeycode(0x7720), null);
+  assert.equal(macroSlotFromKeycode(0x04), null);
+  assert.equal(macroSlotFromKeycode(0x5201), null);
+});
+
+test("macro steps have a human-readable description", () => {
+  assert.equal(describeMacroStep({ type: "text", value: "hi!" }), 'types "hi!"');
+  assert.equal(describeMacroStep({ type: "tap", code: 0x06 }), "tap C");
+  assert.equal(describeMacroStep({ type: "down", code: 0xe0 }), "hold LCtrl");
+  assert.equal(describeMacroStep({ type: "up", code: 0xe0 }), "release LCtrl");
+  assert.equal(describeMacroStep({ type: "delay", ms: 120 }), "wait 120 ms");
+  assert.equal(describeMacro([]), "");
+  assert.equal(
+    describeMacro([
+      { type: "down", code: 0xe0 },
+      { type: "tap", code: 0x06 },
+      { type: "up", code: 0xe0 },
+      { type: "delay", ms: 50 },
+    ]),
+    "hold LCtrl → tap C → release LCtrl → wait 50 ms"
+  );
+});
+
+test("findMacroBindings locates macro keys per slot and layer", () => {
+  const rows = 2;
+  const cols = 3;
+  // layer 0: M2 at (0,1); layer 1: M2 at (1,2), M5 at (1,0)
+  const keycodes = [
+    0x04,
+    macroKeycode(2),
+    0x05,
+    0x06,
+    0x07,
+    0x08,
+    0x09,
+    0x0a,
+    0x0b,
+    macroKeycode(5),
+    0x0c,
+    macroKeycode(2),
+  ];
+  const { bindings, ignored } = findMacroBindings(keycodes, {
+    rows,
+    cols,
+    layerCount: 2,
+    count: 4,
+  });
+  assert.equal(bindings.length, 4);
+  assert.deepEqual(bindings[0], []);
+  assert.deepEqual(bindings[2], [
+    { layer: 0, row: 0, col: 1, slot: 2 },
+    { layer: 1, row: 1, col: 2, slot: 2 },
+  ]);
+  assert.deepEqual(ignored, [{ layer: 1, row: 1, col: 0, slot: 5 }]);
 });

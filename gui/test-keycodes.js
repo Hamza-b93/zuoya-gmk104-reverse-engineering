@@ -24,6 +24,12 @@ test("palette codes are unique across groups", () => {
   assert.deepEqual(dups, [], `duplicate palette codes: ${dups}`);
 });
 
+test("macro keycodes get M<n> labels", () => {
+  assert.equal(keycodeName(0x7700), "M0");
+  assert.equal(keycodeName(0x770f), "M15");
+  assert.equal(keycodeName(0x771f), "M31");
+});
+
 test("palette covers every named keycode", () => {
   const inPalette = new Set();
   for (const group of KEYCODE_GROUPS) for (const { code } of group.items) inPalette.add(code);

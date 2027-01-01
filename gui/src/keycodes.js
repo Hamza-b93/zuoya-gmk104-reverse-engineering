@@ -151,6 +151,7 @@ export function keycodeName(kc) {
   if (kc in K) return K[kc];
   if (kc >= 0x5200 && kc <= 0x521f) return `MO(${kc & 0x0f})`; // momentary layer (VIA)
   if (kc >= 0x5220 && kc <= 0x523f) return `TG(${kc & 0x0f})`; // toggle layer (VIA)
+  if (kc >= 0x7700 && kc <= 0x771f) return `M${kc - 0x7700}`; // VIA/QMK macro keycode
   return `0x${kc.toString(16).padStart(4, "0")}`;
 }
 
@@ -179,6 +180,7 @@ export const KEYCODE_GROUPS = [
   ),
   g("Edit actions", [0x7a, 0x7c, 0x7d, 0x7b, 0x7e, 0x79, 0x78]),
   g("Layers", [0x5200, 0x5201, 0x5202, 0x5203, 0x5220, 0x5221, 0x5222, 0x5223]),
+  g("Macros", range(0x7700, 0x771f)),
   g("Special", [0x00, 0x01]),
 ];
 

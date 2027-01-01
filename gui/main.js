@@ -9,7 +9,13 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 const execFileP = promisify(execFile);
 
-import { describe, summarizeConnection, setTarget, listInterfaces } from "./src/device.js";
+import {
+  describe,
+  summarizeConnection,
+  configurationAccess,
+  setTarget,
+  listInterfaces,
+} from "./src/device.js";
 import { GMK_BOARD, parseViaBoard, describeBoard, unsupportedBoard } from "./src/board.js";
 import { detectBoard } from "./src/registry.js";
 import {
@@ -28,7 +34,7 @@ import {
   writeMacroBuffer,
   resetMacros,
 } from "./src/via.js";
-import { decodeMacros, encodeMacros, macrosByteLength } from "./src/macros.js";
+import { decodeMacros, encodeMacros, macrosByteLength, findMacroBindings } from "./src/macros.js";
 import {
   getLighting,
   setLighting,
@@ -177,7 +183,7 @@ handle("device:status", () => {
     lastDeviceKey = status.key;
     detectAndApplyBoard(); // hotplug: follow a newly connected board
   }
-  return status;
+  return { ...status, ...configurationAccess(status) };
 });
 
 // --- Active keyboard (GMK104 or a loaded VIA definition) ---
@@ -329,8 +335,17 @@ handle("keymap:resetToBaseline", async () => {
 // --- Dynamic macros ---
 // Read the macro count + buffer, decoded into editable step lists. If the stock
 // firmware doesn't implement the macro commands, report that instead of failing.
-handle("macros:read", () =>
-  withVia((dev) => {
+// Also scan the keymap layers for keys bound to macro keycodes so the UI can
+// show which key triggers each macro.
+handle("macros:read", () => {
+  let rows = 0;
+  let cols = 0;
+  try {
+    ({ rows, cols } = getLayout());
+  } catch {
+    /* layout unavailable: still return the macros, bindings stay empty */
+  }
+  return withVia((dev) => {
     let count, size;
     try {
       count = getMacroCount(dev);
@@ -341,15 +356,33 @@ handle("macros:read", () =>
     if (!count || !size)
       return { supported: false, reason: "This firmware exposes no macro slots." };
     const buf = readMacroBuffer(dev, size);
+    const macros = decodeMacros(buf, count);
+    let bindings = [];
+    let ignoredBindings = [];
+    let keymapError = null;
+    if (rows && cols) {
+      try {
+        const layerCount = getLayerCount(dev);
+        const keycodes = decodeKeycodes(readKeymapBuffer(dev, layerCount * rows * cols * 2));
+        const found = findMacroBindings(keycodes, { rows, cols, layerCount, count });
+        bindings = found.bindings;
+        ignoredBindings = found.ignored;
+      } catch (e) {
+        keymapError = e.message;
+      }
+    }
     return {
       supported: true,
       count,
       size,
       used: macrosUsed(buf, count),
-      macros: decodeMacros(buf, count),
+      macros,
+      bindings,
+      ignoredBindings,
+      keymapError,
     };
-  })
-);
+  });
+});
 
 // Encode + write the macro set; refuse if it overflows the device buffer.
 handle("macros:write", ({ macros }) =>

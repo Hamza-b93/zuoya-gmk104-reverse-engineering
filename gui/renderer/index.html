@@ -18,13 +18,15 @@
 
     <nav class="tabs">
       <button class="tab active" data-view="device">Device &amp; Screen</button>
-      <button class="tab" data-view="keymap">Keymap</button>
-      <button class="tab" data-view="macros">Macros</button>
+      <button class="tab" data-view="keymap" data-wired>Keymap</button>
+      <button class="tab" data-view="macros" data-wired>Macros</button>
       <button class="tab" data-view="kanata">Kanata</button>
-      <button class="tab" data-view="lighting" data-gmk-only>Lighting</button>
+      <button class="tab" data-view="lighting" data-gmk-only data-wired>Lighting</button>
       <button class="tab" data-view="profiles">Profiles</button>
-      <button class="tab" data-view="widgets" data-gmk-only>Screen widgets</button>
+      <button class="tab" data-view="widgets" data-gmk-only data-wired>Screen widgets</button>
     </nav>
+
+    <div id="wired-lock-banner" class="wired-lock-banner hidden" role="status"></div>
 
     <main>
       <!-- ============ DEVICE & SCREEN ============ -->
@@ -41,7 +43,7 @@
           <div id="board-status" class="status">Keyboard: ZUOYA GMK104</div>
         </section>
 
-        <section class="card" data-gmk-only>
+        <section class="card" data-gmk-only data-wired-section>
           <div class="card-head">
             <h2>Screen</h2>
             <div class="controls">
@@ -75,7 +77,7 @@
       </div>
 
       <!-- ============ KEYMAP EDITOR ============ -->
-      <div id="view-keymap" class="view">
+      <div id="view-keymap" class="view" data-wired-view>
         <section class="card">
           <div class="card-head">
             <h2>Keymap editor</h2>
@@ -146,7 +148,7 @@
       </div>
 
       <!-- ============ MACROS ============ -->
-      <div id="view-macros" class="view">
+      <div id="view-macros" class="view" data-wired-view>
         <section class="card">
           <div class="card-head">
             <h2>Macros</h2>
@@ -158,6 +160,13 @@
           <div id="macro-status" class="status">
             Read the keyboard to load its macro slots. Each macro is a sequence of typed text, key
             taps/holds, and delays.
+          </div>
+          <div id="macro-overview" class="macro-overview-wrap hidden">
+            <div class="macro-overview-head">
+              <span id="macro-overview-title" class="muted"></span>
+            </div>
+            <ul id="macro-overview-list" class="macro-overview"></ul>
+            <div id="macro-overview-note" class="muted macro-overview-note"></div>
           </div>
           <div id="macro-editor" class="macro-editor hidden">
             <div class="macro-steps-head">
@@ -221,7 +230,7 @@
       </div>
 
       <!-- ============ LIGHTING ============ -->
-      <div id="view-lighting" class="view">
+      <div id="view-lighting" class="view" data-wired-view>
         <section class="card">
           <div class="card-head">
             <h2>RGB lighting</h2>
@@ -439,7 +448,7 @@
       </div>
 
       <!-- ============ SCREEN WIDGETS ============ -->
-      <div id="view-widgets" class="view">
+      <div id="view-widgets" class="view" data-wired-view>
         <section class="card">
           <div class="card-head">
             <h2>Screen widgets</h2>

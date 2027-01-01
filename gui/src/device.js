@@ -42,12 +42,19 @@ export function findInterface(usagePage) {
 export function openInterface(usagePage) {
   const info = findInterface(usagePage);
   if (!info || !info.path) {
-    const have = listInterfaces().map((d) => `0x${(d.usagePage ?? 0).toString(16)}`);
+    const ifaces = listInterfaces();
+    const have = ifaces.map((d) => `0x${(d.usagePage ?? 0).toString(16)}`);
+    const modes = ifaces.map((d) => MODE_BY_PRODUCT_ID[`0x${d.productId.toString(16)}`]);
+    const wirelessOnly = modes.some(Boolean) && !modes.includes("wired");
+    let why;
+    if (wirelessOnly)
+      why =
+        "The keyboard is connected wirelessly (2.4 GHz) — configuration needs a wired USB connection.";
+    else if (have.length)
+      why = `Interfaces seen: ${have.join(", ")}. Check permissions on /dev/hidraw*.`;
+    else why = "No GMK104 interfaces seen at all — is it plugged in (wired mode) and readable?";
     throw new Error(
-      `GMK104 interface with usage page 0x${usagePage.toString(16)} not found. ` +
-        (have.length
-          ? `Interfaces seen: ${have.join(", ")}. Check permissions on /dev/hidraw*.`
-          : `No GMK104 interfaces seen at all — is it plugged in (wired mode) and readable?`)
+      `GMK104 interface with usage page 0x${usagePage.toString(16)} not found. ${why}`
     );
   }
   try {
@@ -88,4 +95,21 @@ export function summarizeConnection(ifaces) {
       .sort()
       .join("|"),
   };
+}
+
+// Whether configuration (VIA keymap/macros/lighting + screen) is allowed for the
+// current connection. Those features need the wired USB vendor interfaces, so a
+// known wireless-only connection (2.4G) locks them. An unknown mode (e.g. a
+// third-party VIA board definition) is left unlocked.
+export function configurationAccess(status = {}) {
+  const mode = typeof status.mode === "string" ? status.mode : null;
+  const wired = !!mode && mode.split("+").some((m) => m.trim() === "wired");
+  const locked = !!status.connected && !!mode && !wired;
+  const modeLabel = mode ? mode.replace(/\+/g, " + ") : "wireless";
+  const reason = locked
+    ? `Wired USB required — the ${modeLabel} connection doesn't expose the keyboard's ` +
+      "configuration interfaces (keymap, macros, lighting, screen). Connect the keyboard " +
+      "with its USB cable to change these settings."
+    : null;
+  return { wired, configLocked: locked, configLockReason: reason };
 }
