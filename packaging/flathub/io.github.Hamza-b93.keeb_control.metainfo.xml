@@ -43,6 +43,11 @@
   </keywords>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.1.4" date="2027-01-01">
+      <description>
+        <p>Macro overview showing what each macro does and which keys trigger it, plus wired-USB-only locking for keymap, macro, lighting and screen configuration on 2.4G connections.</p>
+      </description>
+    </release>
     <release version="0.1.3" date="2026-12-30">
       <description>
         <p>Screen widgets (clock with year, sysmon, media, notifications, Kanata layer) with auto-resume, METADATA fix for the LED-off button, real firmware lighting catalog, registry-driven multi-board loading, OTA probe, and custom layout/GIF streaming.</p>
