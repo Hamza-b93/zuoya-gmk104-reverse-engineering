@@ -209,13 +209,13 @@ route.** That is what makes B "safely flashable" rather than a soldering job.
 
 ## Risk register
 
-| Item                   | Risk                         | Mitigation                                                                                                                                     |
-| ---------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2.4G preservation (B4) | **High** — may be infeasible | Scope as go/no-go spike; ship BLE as the fallback                                                                                              |
-| Bricking on flash (B1) | Medium                       | Use CRC-OTA path; keep stock bootloader as recovery; dump stock FW first (done)                                                                |
-| Screen driver (B2)     | Medium                       | Resolution/format known; method proven on the matrix GPIOs                                                                                     |
-| VIA RGB coverage (A4)  | Resolved                     | Only global effect/brightness/speed/color on channel 3; per-key not exposed                                                                    |
-| hidraw permissions (A) | Low                          | udev rule in `linux/` is installed but its ACL didn't apply on the test machine; `chgrp wheel` workaround in [gui/README.md](../gui/README.md) |
+| Item                   | Risk                         | Mitigation                                                                                                                                                                                 |
+| ---------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 2.4G preservation (B4) | **High** — may be infeasible | Scope as go/no-go spike; ship BLE as the fallback                                                                                                                                          |
+| Bricking on flash (B1) | Medium                       | Use CRC-OTA path; keep stock bootloader as recovery; dump stock FW first (done)                                                                                                            |
+| Screen driver (B2)     | Medium                       | Resolution/format known; method proven on the matrix GPIOs                                                                                                                                 |
+| VIA RGB coverage (A4)  | Resolved                     | Only global effect/brightness/speed/color on channel 3; per-key not exposed                                                                                                                |
+| hidraw permissions (A) | Low                          | udev rule renamed from `92-` to `70-zuoya-via.rules` so `73-seat-late.rules` applies `uaccess`; diagnostics in `npm run permissions` and [gui/README.md](../gui/README.md) explain the fix |
 
 ## Decision (resolved)
 

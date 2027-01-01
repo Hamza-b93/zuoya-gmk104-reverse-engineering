@@ -20,18 +20,18 @@ VIA uses **WebHID**, so you need a Chromium-based browser (Chrome/Chromium/Edge/
 
 ### 1a. udev rule (so the browser can open the device without root)
 
-A ready-made rule ships in [`../linux/92-zuoya-via.rules`](../linux/92-zuoya-via.rules):
+A ready-made rule ships in [`../linux/70-zuoya-via.rules`](../linux/70-zuoya-via.rules):
 
 ```bash
-sudo cp linux/92-zuoya-via.rules /etc/udev/rules.d/
+sudo cp linux/70-zuoya-via.rules /etc/udev/rules.d/
+sudo rm -f /etc/udev/rules.d/92-zuoya-via.rules   # old filename ran too late
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
-Unplug/replug the keyboard afterwards. (The rule just grants your user access to the
-`0x320F` HID interfaces — confirmed present in [06-hardware-probe.md](06-hardware-probe.md).)
-On the test machine the rule was installed but its per-user ACL was not applied after replug.
-If the browser still can't open the device, grant access manually as in
-[gui/README.md](../gui/README.md) (`chgrp wheel` + `chmod 0660` on the VIA node).
+Unplug/replug the keyboard afterwards. The `70-` prefix matters: systemd's
+`73-seat-late.rules` is what applies `TAG+="uaccess"`, so an older rule numbered `92-`
+never granted access. If the browser still can't open the device, grant access manually as
+in [gui/README.md](../gui/README.md) (`chgrp wheel` + `chmod 0660` on the VIA node).
 
 ### 1b. Load the definition and configure
 
@@ -73,7 +73,7 @@ live. `06 EF FF` = the vendor OTA interface.
 regardless of USB/BT/2.4G and needs no firmware changes. It gives you the QMK-style
 features the stock firmware lacks (robust tap-hold, layers, combos, chords, macros).
 
-Trade-offs: remaps live on *this computer* (not the keyboard), and it can't touch RGB or
+Trade-offs: remaps live on _this computer_ (not the keyboard), and it can't touch RGB or
 the OLED.
 
 ### Install
@@ -87,6 +87,7 @@ the OLED.
   # /etc/udev/rules.d/93-kanata-uinput.rules
   KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"
   ```
+
   ```bash
   sudo usermod -aG input "$USER"   # re-login afterwards
   sudo udevadm control --reload-rules && sudo udevadm trigger

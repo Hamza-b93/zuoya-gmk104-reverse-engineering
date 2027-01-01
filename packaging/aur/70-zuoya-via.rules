@@ -1,0 +1,12 @@
+# ZUOYA GMK104 (Evision / Telink TLSR9511, VID 0x320F) — allow non-root access to
+# the HID interfaces so usevia.app (WebHID), Keeb Control and HID tools work
+# without sudo.
+#
+# The filename MUST sort before systemd's 73-seat-late.rules: that rule is what
+# runs the uaccess builtin and applies the ACL for TAG+="uaccess". The old
+# 92-zuoya-via.rules name ran too late, so its tag was never acted on.
+# Install: sudo cp linux/70-zuoya-via.rules /etc/udev/rules.d/
+#          sudo rm -f /etc/udev/rules.d/92-zuoya-via.rules
+#          sudo udevadm control --reload-rules && sudo udevadm trigger
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="320f", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTRS{idVendor}=="320f", MODE="0660", TAG+="uaccess"

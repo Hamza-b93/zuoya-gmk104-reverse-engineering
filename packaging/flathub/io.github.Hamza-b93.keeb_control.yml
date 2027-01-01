@@ -51,7 +51,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/Hamza-b93/zuoya-gmk104-reverse-engineering.git
-        tag: v0.1.4
+        tag: v0.1.5
       - type: file
         path: node-sources.json
       - type: file

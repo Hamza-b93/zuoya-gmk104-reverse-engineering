@@ -28,7 +28,7 @@ with a focus on **using the board on Linux**.
 | `docs/`                                  | Full write-up (see below) + the analysis scripts used.                                                                                                                                                |
 | `extracted/`                             | The **stock firmware blob** carved out of the vendor `.exe` (your only backup).                                                                                                                       |
 | `zmk-port/`                              | **Draft** ZMK board scaffold for the GMK104 (not yet flashed) — see [zmk-port/README.md](zmk-port/README.md).                                                                                         |
-| `linux/`                                 | Host-side helpers — `92-zuoya-via.rules` udev rule for usevia.app without root.                                                                                                                       |
+| `linux/`                                 | Host-side helpers — `70-zuoya-via.rules` udev rule for usevia.app without root.                                                                                                                       |
 | `screen-re/`                             | Screen-protocol RE: the live USB **capture**, the extracted outbound reports, a **reconstructed proof image**, and the decoder script.                                                                |
 
 ## Documentation
@@ -51,13 +51,13 @@ keymap + macros + lighting + profiles, the 240×135 screen (images, GIFs, live w
 layouts), game-reactive lighting/profiles, and a Kanata generator/runner with a live layer widget.
 See [gui/README.md](gui/README.md) for the full feature list, CLI tools and hardware-verification notes.
 
-| Device & screen                                           | Keymap editor                                         |
-| --------------------------------------------------------- | ----------------------------------------------------- |
-| ![Device & Screen tab](docs/screenshots/device-screen.png) | ![Keymap editor](docs/screenshots/keymap.png)         |
-| **Live screen widgets**                                   | **RGB lighting**                                      |
-| ![Screen widgets](docs/screenshots/widgets.png)           | ![RGB lighting](docs/screenshots/lighting.png)        |
-| **Kanata config generator**                               |                                                       |
-| ![Kanata tab](docs/screenshots/kanata.png)                |                                                       |
+| Device & screen                                            | Keymap editor                                  |
+| ---------------------------------------------------------- | ---------------------------------------------- |
+| ![Device & Screen tab](docs/screenshots/device-screen.png) | ![Keymap editor](docs/screenshots/keymap.png)  |
+| **Live screen widgets**                                    | **RGB lighting**                               |
+| ![Screen widgets](docs/screenshots/widgets.png)            | ![RGB lighting](docs/screenshots/lighting.png) |
+| **Kanata config generator**                                |                                                |
+| ![Kanata tab](docs/screenshots/kanata.png)                 |                                                |
 
 ## Verdict on "can it run VIA firmware?"
 

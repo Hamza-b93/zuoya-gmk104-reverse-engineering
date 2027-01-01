@@ -43,6 +43,11 @@
   </keywords>
   <content_rating type="oars-1.1" />
   <releases>
+    <release version="0.1.5" date="2027-01-01">
+      <description>
+        <p>Fix hidraw permissions: rename the udev rule to 70-zuoya-via.rules so it runs before systemd's 73-seat-late.rules and uaccess is actually applied. The permissions doctor now detects the old too-late rule and prints the exact reinstall/cleanup commands, and the rule ships inside packaged builds.</p>
+      </description>
+    </release>
     <release version="0.1.4" date="2027-01-01">
       <description>
         <p>Macro overview showing what each macro does and which keys trigger it, plus wired-USB-only locking for keymap, macro, lighting and screen configuration on 2.4G connections.</p>

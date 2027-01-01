@@ -17,7 +17,7 @@ in `gui/package.json`, so `npm run dist` works even if the checkout path contain
 `build-essential`) are only needed if you force a from-source node-gyp rebuild — do that from a
 space-free path because node-gyp rejects spaces.
 
-Hardware access on Linux: install `linux/92-zuoya-via.rules` (or use the app's permission
+Hardware access on Linux: install `linux/70-zuoya-via.rules` (or use the app's permission
 diagnostics) and make sure `/dev/hidraw*` for the keyboard is readable/writable by your user.
 See `gui/README.md` for the current permission notes.
 

@@ -1,6 +1,6 @@
 {
   "name": "keeb-control",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "Keeb Control — configure the ZUOYA GMK104 and compatible VIA keyboards + screen over hidraw (no flashing).",
   "author": "Hamza-b93",
@@ -67,6 +67,10 @@
       {
         "from": "../ZUOYA-GMK104-USB.json",
         "to": "ZUOYA-GMK104-USB.json"
+      },
+      {
+        "from": "../linux/70-zuoya-via.rules",
+        "to": "70-zuoya-via.rules"
       }
     ],
     "extraMetadata": {

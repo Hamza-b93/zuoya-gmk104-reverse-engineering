@@ -15,7 +15,7 @@ source=(
   "${_pkgname}-${pkgver}-x86_64.AppImage::${url}/releases/download/v${pkgver}/${_pkgname}-${pkgver}-x86_64.AppImage"
   "keeb-control.desktop"
   "keeb-control.png"
-  "92-zuoya-via.rules"
+  "70-zuoya-via.rules"
 )
 sha256sums=(
   '786bb83b3f791958dc5430165745047858512120952e4f035138bac3745a3701'
@@ -32,6 +32,6 @@ package() {
     "${pkgdir}/usr/share/applications/keeb-control.desktop"
   install -Dm644 "${srcdir}/keeb-control.png" \
     "${pkgdir}/usr/share/icons/hicolor/512x512/apps/keeb-control.png"
-  install -Dm644 "${srcdir}/92-zuoya-via.rules" \
-    "${pkgdir}/usr/lib/udev/rules.d/92-zuoya-via.rules"
+  install -Dm644 "${srcdir}/70-zuoya-via.rules" \
+    "${pkgdir}/usr/lib/udev/rules.d/70-zuoya-via.rules"
 }
